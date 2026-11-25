@@ -1,0 +1,19 @@
+{
+  "id": "n1",
+  "name": "저택 주인",
+  "short_name": "저택 주인",
+  "portrait": "",
+  "portrait_style": "illustration",
+  "art": "",
+  "profile": {
+    "facts": [],
+    "bio": ""
+  },
+  "first_person": "",
+  "calls": {},
+  "speech": "",
+  "tics": [],
+  "debate": "",
+  "relations": {},
+  "lines": []
+}

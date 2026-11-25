@@ -1,0 +1,86 @@
+/* The aid beside the dialogue box (aid.js): a small board with what the line brings up, the things' card pictures beside
+   it. It stands where it covers neither the dialogue box nor the portrait's head and chest, and never takes a tap. */
+
+/* From the screen's foot to the top of the dialogue box's name tag: the box's least height, as --table-foot counts it
+   (opening.css). */
+#stage { --aid-foot: calc(14px + var(--safe-b) + var(--lh-talk) * (var(--talk-rows) + .5) + var(--fs-talk) / 15 * 40 + var(--dot)); }
+
+/* In the trial, held sideways: in the room left of the portrait, under the HUD and over the dialogue box. */
+#aid { position: absolute; z-index: 5; left: var(--hud-x); top: calc(var(--hud-bottom, 70px) + 12px); display: flex;
+  align-items: flex-start; gap: calc(var(--dot) * 5); pointer-events: none;
+  --aid-w: calc(40vw - var(--hud-x)); --aid-h: calc(100dvh - var(--hud-bottom, 70px) - 24px - var(--aid-foot)); }
+@media (orientation: landscape) and (max-height: 500px) { #aid { --aid-w: calc(54vw - var(--hud-x)); } }
+/* Held upright: across the top of the talk area, where the portrait's foot runs behind the talk (hud.css --talk-h). */
+@media (orientation: portrait) {
+  #aid { top: auto; right: var(--hud-r); bottom: calc(var(--aid-foot) + 6px); justify-content: center;
+    --aid-w: calc(100vw - var(--hud-x) - var(--hud-r)); --aid-h: calc(var(--talk-h) - var(--aid-foot) - 12px); }
+}
+
+/* Over the table, where the cards a pile turned up lie while they are talked over, the aid stands beside the cards rather
+   than over them: */
+#stage.at-table #aid { z-index: 12; top: calc(var(--hud-y) + var(--dot) * 26); justify-content: center; --aid-h: var(--aid-table-h); }
+/* held upright, across the table's top, which makes room for it, the cards fitted again under it (opening.js fitTable
+   follows the table's size); */
+@media (orientation: portrait) {
+  #stage.at-table { --aid-table-h: clamp(100px, 18dvh, 160px); }
+  #stage.at-table #aid { bottom: auto; }
+  #stage.aiding #opening.over-table { padding-top: calc(var(--hud-y) + var(--dot) * 32 + var(--aid-table-h)); }
+}
+/* on a wide screen, at the top of the column the table leaves at its right, the portrait standing under it (the table
+   keeps the column free while the aid stands even when the viewer hid the portrait); */
+@media (orientation: landscape) and (min-height: 501px) {
+  #stage.at-table { --aid-table-h: clamp(120px, 24dvh, 220px); }
+  #stage.at-table #aid { left: auto; right: var(--hud-r); width: var(--table-side); --aid-w: var(--table-side); }
+  #stage.at-table.aiding #portrait { top: calc(var(--hud-y) + var(--dot) * 32 + var(--aid-table-h)); }
+  #stage.at-table.aiding #opening { padding-right: calc(var(--table-side) + 16px); }
+}
+/* on a phone held sideways, in the box's half over the box, where the portrait stands: while the aid stands the portrait
+   gives way to the speaker's face beside the name tag, as at the table held upright (opening.css). */
+@media (orientation: landscape) and (max-height: 500px) {
+  #stage.at-table #aid { left: calc(50vw + 7px); right: var(--hud-r); bottom: calc(var(--aid-foot) + 6px);
+    --aid-w: calc(50vw - 7px - var(--hud-r)); --aid-h: calc(100dvh - var(--hud-y) - var(--dot) * 26 - var(--aid-foot) - 6px); }
+  #stage.at-table.aiding #portrait { visibility: hidden; }
+  #stage.at-table.aiding #dialogue .face { display: block; }
+  #stage.at-table.aiding #dialogue .face > * { width: calc(var(--lh) * 1.5); height: calc(var(--lh) * 1.5); }
+}
+
+/* The frame six dots across both ways (ring and padding), the pictures keeping their column. A screen with room to
+   spare frames the board in its shape, as big as the room holds; a phone's frame takes all the room there is, a window
+   onto the board (aid.js frameBoard lays the board in it). */
+#aid.with-items { --items-w: calc(var(--dot) * 39); } /* the column and the gap before it */
+#aid .aid-map { --fill: #1d1418; flex: none; padding: calc(var(--dot) * 2);
+  width: min(calc(var(--aid-w) - var(--items-w, 0px)), calc((var(--aid-h) - var(--dot) * 6) * var(--board-aspect) + var(--dot) * 6)); }
+#aid .aid-view { position: relative; overflow: hidden; aspect-ratio: var(--board-aspect); }
+#aid .aid-view .on-board { position: absolute; }
+@media (orientation: portrait), (max-height: 500px) {
+  #aid .aid-map { width: calc(var(--aid-w) - var(--items-w, 0px)); }
+  #aid .aid-view { aspect-ratio: auto; height: calc(var(--aid-h) - var(--dot) * 6); }
+}
+
+/* Rooms the line is not about sink into the dark and lose their names; the ones it is about are lit, the way runs
+   through the doors, and what comes up with this line blinks a few times. A light, not a movement: it blinks under
+   reduced motion too. */
+#aid .marks { position: absolute; inset: 0; width: 100%; height: 100%; }
+#aid .marks .shade { fill: #120a0d; fill-opacity: .6; }
+#aid .marks .glow { fill: #ffe28a; fill-opacity: .14; stroke: #ffe28a; stroke-width: 2; }
+#aid .marks .way { fill: none; stroke: #ffe28a; stroke-width: 3; stroke-dasharray: 6 4; }
+#aid .marks .new { animation: aidLit .5s steps(1) 4; }
+@keyframes aidLit { 50% { fill-opacity: .45; stroke: #fff3dc; } }
+#aid .room-name:not(.lit) { display: none; }
+#aid .room-name.lit { color: #ffe28a; }
+
+/* Someone or something in a room, with the times below. */
+#aid .crowd .token { display: flex; flex-direction: column; align-items: center; gap: var(--dot); }
+#aid .times { display: flex; flex-direction: column; align-items: center; gap: var(--dot); }
+#aid .time { padding: 0 calc(var(--dot) * 2); line-height: 18px; color: #fff3dc; background: #1d1418; box-shadow: 0 0 0 var(--dot) var(--ol); }
+#aid .time.new { animation: aidTime .5s steps(1) 4; }
+#aid .time .slot-name, #aid .time .slot-time { display: block; text-align: center; }
+#aid .time .slot-time { font-size: .75em; line-height: 1.2; opacity: .75; }
+@keyframes aidTime { 50% { color: #1d1418; background: #ffe28a; } }
+
+/* The things' card pictures, as the cards draw them (an empty box for a thing not drawn yet). */
+#aid .aid-items { width: calc(var(--dot) * 34); display: flex; flex-direction: column; align-items: center; gap: calc(var(--dot) * 4); }
+#aid .aid-item { margin: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--dot) * 2); }
+#aid .aid-item .art { display: grid; place-items: center; padding: calc(var(--dot) * 2); }
+#aid .aid-item figcaption { color: #eab866; text-align: center; word-break: keep-all; line-height: 18px; text-shadow: var(--outline); }
+#aid .aid-item.new .art { animation: guided .5s steps(1) 4; }

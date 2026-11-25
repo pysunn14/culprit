@@ -1,0 +1,385 @@
+/* Trial HUD, drawn as board-game pieces in dots. Landscape (desktop, tablet, a phone held sideways)
+   is the base layout; a phone held upright stacks the pieces in rows at the top and puts the
+   statements at the bottom where the thumb is. */
+#stage { --hud-x: calc(14px + var(--safe-l)); --hud-y: calc(14px + var(--safe-t)); --hud-r: calc(14px + var(--safe-r)); }
+
+/* Notebook, settings button and talk log button, top left. The portrait toggle lives inside #settings so
+   the top row stays uncluttered and leaves room for the prompt card and suspect chips. */
+#emblem { position: absolute; top: var(--hud-y); left: var(--hud-x); width: calc(var(--dot) * 29); height: calc(var(--dot) * 29);
+  display: grid; place-items: center; z-index: 8; }
+#emblem.got { animation: got .6s steps(3); }
+@keyframes got { 50% { transform: translateY(calc(var(--dot) * -3)); --ring: #ffe28a; } }
+#emblem .badge { position: absolute; top: calc(var(--dot) * -3); right: calc(var(--dot) * -3);
+  width: calc(var(--dot) * 7); height: calc(var(--dot) * 7);
+  background: var(--bad); box-shadow: 0 0 0 var(--dot) var(--ol), inset var(--dot) var(--dot) 0 #ff9aaa;
+  pointer-events: none; animation: badge-pop .35s steps(3); }
+@keyframes badge-pop { from { transform: scale(1.5); } to { transform: none; } }
+:where(html[data-motion="reduce"]) #emblem .badge { animation: none; }
+
+/* Small keycap hint tucked on HUD icon buttons for mouse/keyboard players; hidden on touch devices. */
+.keycap { display: none; position: absolute; right: calc(var(--dot) * -3); bottom: calc(var(--dot) * -3);
+  padding: 0 3px; background: #1a0c13; color: #e2d4cc; font: 700 10px / 13px ui-monospace, SFMono-Regular, Menlo, monospace;
+  -webkit-font-smoothing: antialiased; border: 1px solid #7d616b; box-shadow: 0 1px 0 var(--ol); pointer-events: none; }
+@media (hover: hover) and (pointer: fine) {
+  #emblem .keycap, #mute .keycap, #log-toggle .keycap, #skip .keycap, #auto .keycap { display: block; }
+}
+
+#mute, #log-toggle, #skip, #auto { position: absolute; top: calc(var(--hud-y) + var(--dot) * 4.5);
+  width: calc(var(--dot) * 20); height: calc(var(--dot) * 20); display: grid; place-items: center; z-index: 15; }
+#mute { left: calc(var(--hud-x) + var(--dot) * 36); }
+#log-toggle { left: calc(var(--hud-x) + var(--dot) * 62); }
+/* The skip and AUTO belong to the screen under the talk log, which covers them. */
+#skip { left: calc(var(--hud-x) + var(--dot) * 88); z-index: 13; }
+#auto { left: calc(var(--hud-x) + var(--dot) * 114); z-index: 13; }
+#stage.titled #log-toggle { visibility: hidden; }
+#mute .off, #mute.muted .on, .mute-switch .off, .mute-switch.muted .on, #portrait-toggle .off,
+#portrait-toggle[aria-pressed="true"] .on { display: none; }
+#mute.muted .off, .mute-switch.muted .off, #portrait-toggle[aria-pressed="true"] .off { display: block; }
+#mute[aria-expanded="true"], #log-toggle[aria-expanded="true"] { --ring: #ffe28a; }
+/* AUTO on: the button stays pressed in a dot, its bevel turned over and its drop shadow a dot shorter, and lit
+   gold as the notebook's open tab is (dossier.css), with the mark dark on it. */
+#auto .on, #auto[aria-pressed="true"] .off { display: none; }
+#auto[aria-pressed="true"] .on { display: block; }
+#auto[aria-pressed="true"] { --ring: #ffe28a; --fill: var(--good); --hl: #b07f22; --sd: #ffe28a; translate: 0 var(--dot);
+  box-shadow: 0 calc(var(--dot) * -1) 0 0 var(--frame-ol), 0 var(--dot) 0 0 var(--frame-ol),
+    calc(var(--dot) * -1) 0 0 0 var(--frame-ol), var(--dot) 0 0 0 var(--frame-ol),
+    inset var(--dot) var(--dot) 0 0 var(--hl), inset calc(var(--dot) * -1) calc(var(--dot) * -1) 0 0 var(--sd),
+    var(--dot) calc(var(--dot) * 2) 0 0 rgba(0, 0, 0, .4); }
+
+/* Settings panel, hung under the settings button: a name per row, the mute switch and the volume bar,
+   motion on or off, and the big portrait switch. */
+#settings { position: absolute; top: calc(var(--hud-y) + var(--dot) * 30); left: calc(var(--hud-x) + var(--dot) * 30); z-index: 16;
+  display: grid; grid-template-columns: auto auto; align-items: center; gap: calc(var(--dot) * 6) calc(var(--dot) * 8);
+  padding: calc(var(--dot) * 6) calc(var(--dot) * 8); }
+#settings .label { color: var(--ink-dim); }
+#settings .sound, #settings .motion, #settings .portrait-row { display: flex; align-items: center; gap: calc(var(--dot) * 4); }
+#settings .mute-switch { width: calc(var(--dot) * 20); height: calc(var(--dot) * 20); display: grid; place-items: center; }
+#settings #portrait-toggle { display: flex; align-items: center; gap: calc(var(--dot) * 4); padding: 0 calc(var(--dot) * 6);
+  height: calc(var(--dot) * 20); line-height: var(--lh); }
+#settings #portrait-toggle[aria-pressed="true"] { --ring: #5d4a48; --fill: #241219; --hl: transparent; color: var(--ink-dim); }
+#settings .vol { display: flex; align-items: flex-end; gap: calc(var(--dot) * 3); height: calc(var(--dot) * 19);
+  padding: calc(var(--dot) * 3) calc(var(--dot) * 3) calc(var(--dot) * 3) calc(var(--dot) * 6); cursor: pointer; touch-action: none; }
+#settings .vol i { width: calc(var(--dot) * 5); height: calc(var(--dot) * (4 + var(--i))); background: #3a2230;
+  box-shadow: inset var(--dot) var(--dot) 0 #4f2d3f, inset calc(var(--dot) * -1) calc(var(--dot) * -1) 0 #1a0c13, 0 0 0 var(--dot) var(--ol); }
+#settings .vol i.on { background: var(--good); box-shadow: inset var(--dot) var(--dot) 0 #ffe28a, inset calc(var(--dot) * -1) calc(var(--dot) * -1) 0 #b07f22,
+  0 0 0 var(--dot) var(--ol); }
+#settings .vol.muted i.on { background: #7d6a6e; box-shadow: inset var(--dot) var(--dot) 0 #9c8a8e, inset calc(var(--dot) * -1) calc(var(--dot) * -1) 0 #4f3f43,
+  0 0 0 var(--dot) var(--ol); }
+#settings .motion button { padding: 0 calc(var(--dot) * 6); line-height: calc(var(--lh) + var(--dot) * 2); --fill: #241219; --hl: transparent; --ring: #5d4a48;
+  color: var(--ink-dim); }
+#settings .motion button[aria-pressed="true"] { --ring: var(--gold); --fill: #2a1520; --hl: #5d2c3f; color: var(--ink); }
+/* Only the big portrait goes; chips, cards and the notebook keep their faces. */
+#stage.portrait-off #portrait { visibility: hidden; }
+
+/* Timer: hourglass, big minutes and seconds, small milliseconds; clear visual distinction between paused (safe),
+   running (pressure), and low (<60s danger). */
+#timer { position: absolute; top: var(--hud-y); right: var(--hud-r); height: calc(var(--dot) * 26); padding: 0 calc(var(--dot) * 6);
+  display: flex; align-items: center; gap: calc(var(--dot) * 5); z-index: 8; transition: border-color .15s, background-color .15s; }
+#clock { font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: var(--dot) var(--dot) 0 var(--ol); }
+#clock b { font-weight: normal; font-size: var(--fs-big); line-height: var(--lh-big); }
+#clock small { font-size: var(--fs); opacity: .82; }
+#timer .state-tag { padding: 0 calc(var(--dot) * 3); background: #3b2e35; color: #d6c8ce; font-size: 15px; line-height: 22px;
+  box-shadow: 0 0 0 var(--dot) var(--ol); white-space: nowrap; }
+#timer.paused { --ring: #6c5e66; --fill: #1f1419; --hl: #34232c; }
+#timer.paused #clock { color: var(--ink-dim); }
+#timer.paused [data-spr="hourglass"] { opacity: .55; }
+#timer.running [data-spr="hourglass"] { animation: tick-sand 1.6s steps(2) infinite; }
+#timer.low { --ring: var(--bad); --fill: #3a1019; animation: low-pulse 1s steps(2) infinite; }
+#timer.low #clock { color: #ff8e8e; }
+#timer.low [data-spr="hourglass"] { animation: tick-sand .55s steps(2) infinite; }
+#timer.hit { animation: shake .4s steps(4); --ring: var(--bad); --fill: #5c1422; }
+.penalty-pop { position: absolute; right: 0; top: calc(100% + var(--dot) * 4); padding: calc(var(--dot) * 1) calc(var(--dot) * 4);
+  background: var(--bad); color: #fff3dc; font-size: var(--fs-big); line-height: var(--lh-big); white-space: nowrap;
+  box-shadow: 0 0 0 var(--dot) var(--ol); pointer-events: none; animation: penalty-rise .95s steps(6) forwards; }
+@keyframes tick-sand { 50% { transform: translateY(var(--dot)); } }
+@keyframes low-pulse { 50% { --ring: #ff8e8e; } }
+@keyframes penalty-rise { 0% { opacity: 0; transform: translateY(calc(var(--dot) * -2)) scale(1.15); }
+  20% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(calc(var(--dot) * 8)); } }
+:where(html[data-motion="reduce"]) #timer.running [data-spr="hourglass"],
+:where(html[data-motion="reduce"]) #timer.low [data-spr="hourglass"],
+:where(html[data-motion="reduce"]) #timer.low,
+:where(html[data-motion="reduce"]) .penalty-pop { animation: none; }
+/* Narrower than 390px the hourglass makes way, so the timer stays clear of the HUD buttons. */
+@media (max-width: 389px) { #timer [data-spr="hourglass"] { display: none; } }
+
+/* Suspect chips, left of the timer: interactive board tokens that highlight the active speaker, open their profile
+   on tap, and animate out when cleared from suspicion. Stay hidden before the trial begins and during table scenes. */
+#stage.pre-trial #suspects, #stage.pre-trial #track, #stage.pre-trial #banner,
+#stage.at-table #suspects, #stage.at-table #track, #stage.at-table #banner { visibility: hidden; }
+#suspects { position: absolute; top: calc(var(--hud-y) + var(--dot) * 3); right: calc(var(--hud-r) + var(--timer-w, 190px) + 12px);
+  display: flex; gap: calc(var(--dot) * 4); z-index: 5; }
+.chip { --ring: var(--c); --fill: #3a2830; --hl: transparent; --sd: transparent; position: relative; display: grid; place-items: center;
+  transition: transform .12s steps(2), filter .15s; }
+button.chip { cursor: pointer; }
+button.chip:hover { transform: translateY(calc(var(--dot) * -2)); --ring: #ffe28a; }
+button.chip.speaking { transform: translateY(calc(var(--dot) * -2)); --ring: #ffe28a;
+  box-shadow: 0 calc(var(--dot) * -1) 0 0 var(--ol), 0 var(--dot) 0 0 var(--ol),
+    calc(var(--dot) * -1) 0 0 0 var(--ol), var(--dot) 0 0 0 var(--ol),
+    0 0 0 calc(var(--dot) * 2) var(--c), calc(var(--dot) * 2) calc(var(--dot) * 4) 0 0 rgba(0, 0, 0, .55); }
+button.chip.cleared { filter: grayscale(1) brightness(.55); pointer-events: none; animation: chip-out .65s steps(4) forwards; }
+@keyframes chip-out { 40% { transform: translateY(calc(var(--dot) * 2)) scale(.95); opacity: .7; }
+  100% { transform: translateY(calc(var(--dot) * 8)) scale(.7); opacity: 0; } }
+:where(html[data-motion="reduce"]) button.chip.cleared { animation: none; opacity: 0; }
+
+/* Round track, bottom right: spent rounds dim, the current one carries the pawn and its name. */
+#track { position: absolute; right: var(--hud-r); bottom: calc(10px + var(--safe-b)); padding: calc(var(--dot) * 2);
+  display: flex; gap: calc(var(--dot) * 2); z-index: 4; }
+#track > span { position: relative; min-width: calc(var(--dot) * 22); height: calc(var(--dot) * 14); display: grid; place-items: center;
+  background: #3a2230; box-shadow: inset var(--dot) var(--dot) 0 #4f2d3f, inset calc(var(--dot) * -1) calc(var(--dot) * -1) 0 #1a0c13; }
+#track b { font-weight: normal; text-shadow: var(--dot) var(--dot) 0 var(--ol); }
+#track > span.past { background: #241219; box-shadow: none; }
+#track > span.past b { color: #7d6a6e; }
+#track > span.on { display: flex; gap: calc(var(--dot) * 3); padding: 0 calc(var(--dot) * 5) 0 calc(var(--dot) * 3); background: var(--good);
+  box-shadow: inset var(--dot) var(--dot) 0 #ffe28a, inset calc(var(--dot) * -1) calc(var(--dot) * -1) 0 #b07f22; }
+#track > span.on .spr { animation: bob 1.1s steps(2) infinite; }
+#track > span.on b { color: var(--paper-ink); text-shadow: none; }
+:where(html[data-motion="reduce"]) #track > span.on .spr { animation: none; }
+
+/* Prompt card: what the beat asks of the player. */
+#banner { position: absolute; top: calc(var(--hud-y) + var(--dot) * 2); left: calc(var(--hud-x) + var(--dot) * 90);
+  padding: calc(var(--dot) * 4) calc(var(--dot) * 7) calc(var(--dot) * 4) calc(var(--dot) * 5); z-index: 4; word-break: keep-all;
+  color: var(--good); }
+/* A prompt card longer than the top row has room for (hud.js layoutHud) stands under the buttons. */
+#banner.low { top: calc(var(--hud-y) + var(--dot) * 34); left: var(--hud-x); }
+
+/* ---- statements: the speaker's tag and the leaning cut-in line ---- */
+#panel { position: absolute; left: calc(32px + var(--safe-l)); top: calc(var(--hud-bottom, 70px) + 12px); bottom: calc(14px + var(--safe-b));
+  width: min(52vw, calc(var(--fs-cut) * 15)); display: flex; flex-direction: column; align-items: flex-start; z-index: 3; cursor: pointer; }
+#speaker { --ring: var(--c, var(--gold)); padding: 0 calc(var(--dot) * 4); line-height: var(--lh); }
+/* White dot text with a dark one-dot outline; only the words the player can point at turn pink.
+   The outline is a filter on the whole line so a character's outline never covers its neighbour.
+   The line leans by the whole box being turned (--cut-tilt), so the pink words, their underlines and
+   where a tap lands on them lean with it; turned dot text blurs a little, which the lean is worth.
+   It is turned about the middle of its left edge, so the line's low end, where it starts, keeps its
+   place by the speaker's tag and above the pager, and only its far end rises, into open room.
+   A line too long for the panel is set smaller (debate.js fitCut), a device pixel off each dot of the
+   font per step (--cut-fit), down to a dot of 1px, the 15px of the smallest text. A line is 20 dots and
+   4px high: the font's 18 dots and a dot and 2px above and below, so each dot starts on a device pixel. */
+#statement { --cut-dot: max(1px, var(--fs-cut) / 15 - var(--cut-fit, 0) * var(--step)); --o: var(--cut-dot);
+  margin-top: calc(var(--dot) * 8); max-width: 100%; color: #fff; font-size: calc(var(--cut-dot) * 15);
+  line-height: calc(var(--cut-dot) * 20 + 4px); word-break: keep-all; overflow-wrap: anywhere; transition: opacity .2s steps(3);
+  transform: rotate(var(--cut-tilt)); transform-origin: left center;
+  filter: drop-shadow(var(--o) 0 0 var(--ol)) drop-shadow(calc(var(--o) * -1) 0 0 var(--ol)) drop-shadow(0 var(--o) 0 var(--ol))
+    drop-shadow(0 calc(var(--o) * -1) 0 var(--ol)) drop-shadow(0 calc(var(--o) * 2) 0 rgba(0, 0, 0, .45)); }
+#statement.fade { opacity: 0; }
+#statement .kw { color: var(--kw); cursor: pointer; text-decoration: underline var(--o); text-underline-offset: var(--o);
+  text-decoration-skip-ink: none; transition: color .1s; }
+#statement .kw:hover, #statement .kw.kb { color: #ffd4e0; filter: drop-shadow(0 0 calc(var(--o) * 2) rgba(255, 111, 154, .75)); }
+#statement .kw.picked { color: #ffd4e0; }
+/* A word with only a question (ask.js) is blue with a dashed underline, a dash per two font dots, so it is
+   never taken for a pink word; once asked it dims. */
+#statement .qw { color: var(--qw); cursor: pointer; text-decoration: underline dashed var(--o); text-underline-offset: var(--o);
+  text-decoration-skip-ink: none; transition: color .1s; }
+#statement .qw.asked { color: var(--qw-asked); }
+#statement .qw:hover, #statement .qw.kb, #statement .qw.picked { color: #d8f2ff; filter: drop-shadow(0 0 calc(var(--o) * 2) rgba(143, 211, 255, .7)); }
+
+/* Auto-advance pace bar above the debate pager. */
+#pace-bar { margin-top: auto; align-self: stretch; height: calc(var(--dot) * 3);
+  background: rgba(20, 10, 16, .85); box-shadow: 0 0 0 var(--dot) var(--ol); overflow: hidden; pointer-events: none; }
+#pace-bar i { display: block; width: 100%; height: 100%; background: var(--good); transform-origin: left center; }
+#pace-bar.paused i { background: #7d6a6e; }
+
+#pager { padding-top: calc(var(--dot) * 4); display: flex; align-items: center; gap: calc(var(--dot) * 5); align-self: stretch; }
+#pager .pg { position: relative; width: calc(var(--dot) * 6); height: calc(var(--dot) * 6); background: #3a2230; box-shadow: 0 0 0 var(--dot) var(--ol); }
+#pager .pg.has-kw { background: #5a2a3c; }
+#pager .pg.has-ask::after { content: ""; position: absolute; top: calc(var(--dot) * -3); left: 50%; translate: -50% 0;
+  width: calc(var(--dot) * 3); height: calc(var(--dot) * 3); background: var(--qw); box-shadow: 0 0 0 var(--dot) var(--ol); }
+#pager .pg.on { background: var(--good); }
+/* A statement a question has just opened (debate.js squeezeIn) squeezes into the row: a beat after the row is
+   up, its dot opens a gap among the others, then flashes. */
+#pager .pg.new { animation: squeeze .4s steps(4) .3s both, flash-in .3s steps(1) .7s 3; }
+@keyframes squeeze { from { width: 0; margin-right: calc(var(--dot) * -5); box-shadow: none; } }
+@keyframes flash-in { 50% { background: #fff3dc; } }
+:where(html[data-motion="reduce"]) #pager .pg.new { animation: none; }
+#pager .next { margin-left: auto; display: flex; align-items: center; gap: calc(var(--dot) * 4); padding: calc(var(--talk-dot) * 4) calc(var(--talk-dot) * 10); }
+#pager .more { margin-left: auto; }
+
+/* ---- the rebuttal chain's chips beside the statement (their kinds in chain.css) ---- */
+/* Held sideways the chips stand right of the statement's widest line, the panel's width (#panel). */
+#rebut { position: absolute; inset: 0; z-index: 6; display: flex; justify-content: flex-end; align-items: flex-end;
+  padding: calc(var(--hud-bottom, 70px) + 12px) var(--hud-r) calc(64px + var(--safe-b)) calc(44px + var(--safe-l) + min(var(--fs-cut) * 15, 52vw));
+  background: linear-gradient(90deg, transparent 42%, rgba(12, 5, 8, .7) 62%); }
+/* More chips than the column holds are turned in pages (pages.js); the list's bottom padding keeps the
+   last speech bubble's tail in. */
+#rebut .col { max-height: 100%; display: flex; flex-direction: column; align-items: flex-start;
+  gap: calc(var(--dot) * 2); padding: calc(var(--dot) * 3) calc(var(--dot) * 4) calc(var(--dot) * 6); }
+/* The challenged statement quoted over the chips: held upright, where the column covers its panel. */
+#rebut .said { display: none; margin-bottom: calc(var(--dot) * 9); }
+#rebut .said .who { --ring: var(--c, var(--gold)); display: inline-block; padding: 0 calc(var(--dot) * 4); margin-bottom: 8px; }
+#rebut .said p { color: #fff; text-shadow: var(--outline); word-break: keep-all; }
+#rebut .said p strong { text-shadow: calc(1em / 15) 0 0 currentColor, var(--outline); }
+#rebut .said .kw { color: var(--kw); text-decoration: underline var(--kw) 2px; text-underline-offset: 3px; }
+#rebut .said .qw { color: var(--qw); text-decoration: underline dashed var(--qw) 2px; text-underline-offset: 3px; }
+#rebut .list { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--dot) * 11);
+  padding-bottom: calc(var(--dot) * 9); }
+#rebut .pages { align-self: stretch; padding-top: 0; }
+#rebut .opt { position: relative; max-width: 100%; word-break: keep-all; animation: pop-in .3s steps(3) both; animation-delay: calc(var(--i, 0) * 70ms); }
+#rebut .bub { padding: calc(var(--talk-dot) * 6) calc(var(--talk-dot) * 12); text-align: left; }
+#rebut .bub::after { content: ""; position: absolute; left: calc(var(--dot) * 6); bottom: calc(var(--dot) * -8);
+  width: calc(var(--dot) * 8); height: calc(var(--dot) * 8); background: var(--spr-tail) 0 0 / 100% 100%; image-rendering: pixelated; }
+#rebut .bub:nth-child(2) { margin-left: calc(var(--dot) * 9); }
+#rebut .bub:hover, #rebut .bub.kb { --ring: #ffe28a; --fill: #fff3cf; }
+#rebut .back { flex: none; margin-left: auto; display: flex; align-items: center; gap: calc(var(--dot) * 4); white-space: nowrap;
+  padding: calc(var(--talk-dot) * 4) calc(var(--talk-dot) * 12); animation: pop-in .3s steps(3) both; animation-delay: calc(var(--i, 0) * 70ms); }
+/* A quiz's bubbles stand on the dialogue box that holds the detective's broken-off line (chain.js placeQuiz
+   measures the box), right of where the statements stand. */
+#rebut[data-kind="quiz"] { padding-bottom: calc(var(--talk-top, 0px) + var(--dot) * 8); }
+@keyframes pop-in { from { opacity: 0; transform: translateX(calc(var(--dot) * 6)); } to { opacity: 1; transform: none; } }
+
+/* ---- choices: question options, entries to show, suspects to name, event cards ---- */
+/* The options fill the box from the top and are turned in pages when there are more than fit (pages.js);
+   a reconstruction's buttons stay under every page. Held sideways the page turner sits in the band
+   under the box, left of the round track, so the options keep the box's whole height. */
+#choices { position: absolute; left: calc(14px + var(--safe-l)); right: calc(14px + var(--safe-r));
+  top: calc(var(--hud-bottom, 70px) + 14px); bottom: calc(14px + var(--safe-b)); padding-bottom: 50px; z-index: 4;
+  display: flex; flex-direction: column; }
+#choices .list { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--fs) * 16), 1fr));
+  gap: calc(var(--dot) * 8); align-content: start; padding: calc(var(--dot) * 2) calc(var(--dot) * 4) calc(var(--dot) * 4) calc(var(--dot) * 2); }
+.choice { display: flex; gap: calc(var(--talk-dot) * 12); align-items: flex-start; padding: calc(var(--talk-dot) * 10) calc(var(--talk-dot) * 12);
+  text-align: left; word-break: keep-all; }
+.choice:hover, .choice.kb { --ring: #ffe28a; }
+.choice .art { flex: none; }
+.choice .tags { margin-bottom: calc(var(--talk-dot) * 2); }
+.choice .t { color: #8e2433; }
+.choice .d { margin-top: calc(var(--talk-dot) * 4); color: #5d4a48; }
+.choice .d.note { color: #2c4a9a; }
+/* Evidence card hand: fixed 5:7 board-game cards (title + art + kind badge) so text never overflows;
+   tapping a card opens its full details + notes in #bubble.card-inspect with the submit button. */
+#choices.card-hand { align-items: center; }
+#choices.card-hand .head { align-self: stretch; text-align: center; }
+#choices.card-hand .list { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: center;
+  gap: calc(var(--card-dot) * 5); padding: calc(var(--dot) * 5) calc(var(--dot) * 4); max-width: 100%; }
+#choices.card-hand .choice.ev-card { padding: 0; border: 0; background: none; box-shadow: none; display: flex;
+  transition: transform .14s cubic-bezier(.2, .9, .3, 1.2), filter .14s; transform-origin: bottom center; }
+#choices.card-hand .choice.ev-card .gcard.front { aspect-ratio: 5 / 7; height: calc(var(--cw) * 7 / 5); overflow: hidden; }
+#choices.card-hand .choice.ev-card .gcard.front .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; font-size: 15px; line-height: 20px; padding-bottom: 4px; }
+#choices.card-hand .choice.ev-card .gcard.front .art { max-height: none; flex: 1 1 0; min-height: 0; }
+#choices.card-hand .choice.ev-card .card-foot { flex: none; display: flex; align-items: center; justify-content: space-between;
+  gap: 4px; padding-top: 4px; border-top: 2px solid rgba(234, 223, 200, .2); font-size: 15px; line-height: 20px; }
+#choices.card-hand .choice.ev-card .card-foot .kind-lbl { color: var(--ink-dim); }
+#choices.card-hand .choice.ev-card .card-foot .note-dot { width: calc(var(--dot) * 4); height: calc(var(--dot) * 4);
+  background: var(--qw); box-shadow: 0 0 0 var(--dot) var(--ol); }
+#choices.card-hand .choice.ev-card:hover,
+#choices.card-hand .choice.ev-card.kb { transform: translateY(calc(var(--dot) * -6)) scale(1.04); z-index: 2; }
+#choices.card-hand .choice.ev-card:hover .gcard.front,
+#choices.card-hand .choice.ev-card.kb .gcard.front { border-color: #ffe28a;
+  box-shadow: 0 0 0 var(--dot) var(--ol), 0 calc(var(--dot) * 5) 0 0 rgba(0, 0, 0, .55), 0 0 18px rgba(242, 193, 78, .5); }
+#choices.card-hand .choice.ev-card.picked { transform: translateY(calc(var(--dot) * -9)) scale(1.06); z-index: 3; }
+#choices.card-hand .choice.ev-card.picked .gcard.front { border-color: #ff6f9a;
+  box-shadow: 0 0 0 var(--dot) var(--ol), 0 calc(var(--dot) * 6) 0 0 rgba(0, 0, 0, .6), 0 0 22px rgba(255, 111, 154, .65); }
+/* A box shadow rings the frame's rectangle, not its stepped pixel edge, so a framed front glows through its pixels.
+   A framed card only rises: scaling it splits the frame's nine pieces apart with hairline seams. */
+html[data-card-front] #choices.card-hand .choice.ev-card:hover,
+html[data-card-front] #choices.card-hand .choice.ev-card.kb { transform: translateY(calc(var(--dot) * -6)); }
+html[data-card-front] #choices.card-hand .choice.ev-card.picked { transform: translateY(calc(var(--dot) * -9)); }
+html[data-card-front] #choices.card-hand .choice.ev-card:hover .gcard.front,
+html[data-card-front] #choices.card-hand .choice.ev-card.kb .gcard.front { box-shadow: none;
+  filter: drop-shadow(0 calc(var(--dot) * 5) 0 rgba(0, 0, 0, .55)) drop-shadow(0 0 9px rgba(242, 193, 78, .8)); }
+html[data-card-front] #choices.card-hand .choice.ev-card.picked .gcard.front { box-shadow: none;
+  filter: drop-shadow(0 calc(var(--dot) * 6) 0 rgba(0, 0, 0, .6)) drop-shadow(0 0 11px rgba(255, 111, 154, .85)); }
+#choices.card-hand .choice.ev-card.slam { animation: card-slam .34s cubic-bezier(.2, .9, .3, 1) forwards; pointer-events: none; z-index: 5; }
+@keyframes card-slam {
+  0% { transform: translateY(calc(var(--dot) * -9)) scale(1.06); opacity: 1; }
+  45% { transform: translateY(calc(var(--dot) * -28)) scale(1.18) rotate(-4deg); opacity: 1; }
+  100% { transform: translateY(calc(var(--dot) * -42)) scale(.92) rotate(2deg); opacity: 0; }
+}
+:where(html[data-motion="reduce"]) #choices.card-hand .choice.ev-card { transition: none; }
+:where(html[data-motion="reduce"]) #choices.card-hand .choice.ev-card.slam { animation: none; }
+
+/* Card inspect modal inside #bubble: shows full art, description and question notes before submitting. */
+#bubble.card-inspect { top: 50%; width: min(calc(var(--talk-dot) * 600), calc(100vw - 28px));
+  max-height: min(82dvh, calc(100dvh - 36px)); display: flex; flex-direction: column; text-align: left; }
+#bubble.card-inspect .body { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: calc(var(--talk-dot) * 4) 0 calc(var(--talk-dot) * 14); }
+#bubble.card-inspect .inspect-top { display: flex; align-items: center; gap: calc(var(--talk-dot) * 12);
+  padding-bottom: calc(var(--talk-dot) * 10); border-bottom: var(--dot) solid #d6c4a2; }
+#bubble.card-inspect .inspect-art { flex: none; display: grid; place-items: center; padding: calc(var(--dot) * 3);
+  background: #222c36; box-shadow: 0 0 0 var(--dot) #3b2128; }
+#bubble.card-inspect .inspect-art .spr { width: calc(var(--w) * var(--dot) * 2); height: calc(var(--h) * var(--dot) * 2); }
+#bubble.card-inspect .inspect-meta { min-width: 0; display: flex; flex-direction: column; gap: calc(var(--dot) * 3); }
+#bubble.card-inspect .inspect-title { color: #8e2433; }
+#bubble.card-inspect .inspect-desc { margin-top: calc(var(--talk-dot) * 10); color: var(--paper-ink); word-break: keep-all; }
+#bubble.card-inspect .inspect-note { margin-top: calc(var(--talk-dot) * 8); padding-top: calc(var(--talk-dot) * 6);
+  border-top: var(--dot) dashed #b9a48a; color: #244796; word-break: keep-all; }
+#bubble.card-inspect .actions { flex: none; padding-top: calc(var(--dot) * 4); }
+
+/* People to name stand side by side in the middle, every one on the first page where the screen allows. */
+#choices.persons .head { text-align: center; }
+#choices.persons .list { display: flex; flex-wrap: wrap; justify-content: center; }
+#choices.persons .choice { flex: none; min-width: calc(var(--fs) * 7); }
+/* On a phone the faces are a size smaller, so four people fit two rows under the HUD held upright and a row
+   held sideways. */
+@media (orientation: portrait), (max-height: 500px) { #choices.persons .choice .face { --k: 1.5; } }
+.choice:has(.face) { flex-direction: column; align-items: center; text-align: center; }
+.choice .face { --k: 2; padding: var(--dot); background: var(--c); }
+#choices.recon .choice { align-items: center; }
+#choices.recon .n { flex: none; width: calc(var(--talk-dot) * 30); height: calc(var(--talk-dot) * 30); display: grid; place-items: center;
+  background: #e6d6b4; box-shadow: inset 0 0 0 var(--dot) #b39467; color: var(--paper-ink); }
+#choices.recon .placed { --ring: var(--good); }
+#choices.recon .placed .n { background: var(--good); }
+#choices .pages { position: absolute; bottom: 0; left: 50%; translate: -50% 0; }
+.recon-bar { flex: none; display: flex; justify-content: flex-end; gap: calc(var(--talk-dot) * 14); padding: calc(var(--dot) * 4) calc(var(--dot) * 4) 0 0; }
+.recon-bar button { padding: calc(var(--talk-dot) * 6) calc(var(--talk-dot) * 16); }
+
+/* Entry kind tags, shared by the dossier, the dealt cards and the evidence choices. */
+.tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.kind { --hl: transparent; --sd: rgba(0, 0, 0, .25); }
+.kind.k-item { --ring: #d8a066; --fill: var(--k-item); }
+.kind.k-place { --ring: #7fd09c; --fill: var(--k-place); }
+.kind.k-person { --ring: #8fb0f0; --fill: var(--k-person); }
+.kind.k-record { --ring: #e46a7c; --fill: var(--k-record); }
+.tags .about { color: inherit; }
+
+/* ---- phone held upright ---- */
+@media (orientation: portrait) {
+  #stage { --hud-x: calc(12px + var(--safe-l)); --hud-y: calc(12px + var(--safe-t)); --hud-r: calc(12px + var(--safe-r)); }
+  .glass { width: 42%; height: 46%; }
+  .g1 { left: -6%; } .g2 { left: 29%; } .g3 { left: 64%; }
+  .rail { top: 30%; height: 12%; }
+
+  /* Rows: notebook, mute and timer; the chips; the round track; the prompt card. The chips and the track
+     do not fit one row at phone width. */
+  #suspects { top: calc(var(--hud-y) + var(--dot) * 34); left: var(--hud-x); right: auto; flex-wrap: wrap; }
+  #track { top: calc(var(--hud-y) + var(--dot) * 58); left: var(--hud-x); right: auto; bottom: auto; }
+  #track > span { min-width: calc(var(--dot) * 15); }
+  #banner { top: calc(var(--hud-y) + var(--dot) * 82); left: var(--hud-x); right: var(--hud-r); }
+  /* The timer leaves no room in the top row for the talk log, skip and AUTO buttons, which go under the
+     timer instead, across from the chips: the log button at the right end, the skip left of it and AUTO
+     left of that. The screens these buttons stay above, the notebook and the talk log, start under their
+     row, whose foot is --buttons-foot, so the buttons never lie on what those screens show. */
+  #stage { --buttons-foot: calc(var(--hud-y) + var(--dot) * (36 + 20)); }
+  #log-toggle { top: calc(var(--hud-y) + var(--dot) * 36); left: auto; right: var(--hud-r); }
+  #skip { top: calc(var(--hud-y) + var(--dot) * 36); left: auto; right: calc(var(--hud-r) + var(--dot) * 26); }
+  #auto { top: calc(var(--hud-y) + var(--dot) * 36); left: auto; right: calc(var(--hud-r) + var(--dot) * 52); }
+
+  /* The portrait hangs from the HUD's measured bottom (--hud-bottom, hud.js), head first, so no number of
+     chips can cover the face. It is sized so the art's upper 55% (head and chest on the pack's bust shots)
+     fits above the talk area; the rest runs behind the talk area's dark fade. */
+  #stage { --talk-h: 40dvh; }
+  #portrait { left: 0; right: 0; width: 100vw; top: calc(var(--hud-bottom, 200px) + 8px); bottom: 0; align-items: flex-start; }
+  #portrait img { height: min(100vw, calc((100dvh - var(--talk-h) - var(--hud-bottom, 200px) - 8px) / .55)); max-height: none;
+    object-position: top; }
+  /* A pixel portrait's chin sits lower, near row 39 of 64, so its upper two thirds fit above the talk area. */
+  #portrait img.pixel { --side: round(down, min(100cqw, (100cqh - var(--talk-h)) / .66), calc(64 * var(--step))); }
+  #portrait .ghost { width: 56vw; height: 46dvh; }
+
+  /* Over the lower part of the portrait: a dark fade instead of a box keeps the cut-in look. */
+  #panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; min-height: var(--talk-h); max-height: 54dvh;
+    padding: 6dvh calc(16px + var(--safe-r)) calc(12px + var(--safe-b)) calc(16px + var(--safe-l));
+    background: linear-gradient(transparent, rgba(12, 6, 8, .8) 30%, rgba(12, 6, 8, .94)); }
+  #statement { max-width: none; overflow: hidden; min-height: 0; }
+
+  /* Upright, the bubbles cover the statement, so the statement is quoted above them. */
+  #rebut { padding: calc(var(--hud-bottom, 70px) + 12px) calc(14px + var(--safe-r)) calc(18px + var(--safe-b)) calc(14px + var(--safe-l));
+    justify-content: stretch; background: rgba(12, 5, 8, .95); }
+  #rebut .col { width: 100%; }
+  #rebut .said { display: block; }
+  /* A quiz's bubbles stand on the dialogue box over the detective, who is still talking. */
+  #rebut[data-kind="quiz"] { background: linear-gradient(transparent 25%, rgba(12, 5, 8, .85) 60%); }
+  #rebut[data-kind="quiz"] .said { display: none; }
+
+  #choices { top: calc(var(--hud-bottom, 200px) + 12px); bottom: calc(12px + var(--safe-b)); padding-bottom: 0; }
+  #choices .list { grid-template-columns: 1fr; }
+  #choices .pages { position: static; translate: none; }
+}

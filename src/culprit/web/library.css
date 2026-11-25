@@ -1,0 +1,61 @@
+#library {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #997247 #211917;
+  padding: calc(var(--hud-y) + var(--dot) * 26) max(16px, var(--safe-r)) calc(28px + var(--safe-b)) max(16px, var(--safe-l));
+  background: #211917 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1H0zM2 2h1v1H2z' fill='%2335271d'/%3E%3C/svg%3E") 0 0 / calc(var(--dot) * 4) calc(var(--dot) * 4);
+  image-rendering: pixelated;
+}
+.library-desk { width: min(100%, 920px); margin-inline: auto; }
+.library-desk header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding-bottom: 14px; border-bottom: var(--dot) solid #a47843; }
+#library-heading { color: #fff1d1; font-size: 30px; line-height: 42px; text-shadow: 2px 2px 0 #80512d; }
+.library-back { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; min-height: 44px; }
+.library-import { margin: 18px 0 0; padding: 6px 16px; min-height: 44px; }
+.library-feedback { margin-top: 20px; padding: 8px 12px; overflow-wrap: anywhere; }
+.library-cases { list-style: none; margin: 0; padding: 16px 4px 10px 0; display: grid; gap: 16px; }
+.library-chapter, .library-custom {
+  --fill: #39251d; --hl: #795132; --sd: #261710; --ring: #ce9f5a;
+  width: 100%; text-align: left; display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center; gap: clamp(8px, 1.8vw, 24px); padding: clamp(10px, 1.5vw, 16px);
+}
+.library-emblem { display: grid; place-items: center; width: calc(32 * var(--dot)); height: calc(32 * var(--dot));
+  background: #261b17; box-shadow: inset 0 0 0 var(--dot) #7e593b; }
+.library-emblem > .spr { --dot: 3px; }
+.library-copy { display: grid; }
+.library-number { color: #ecc17d; }
+.library-title { color: #fff1d1; word-break: keep-all; overflow-wrap: anywhere; }
+.library-subtitle { color: #e1c6a2; word-break: keep-all; overflow-wrap: anywhere; }
+.library-start { color: #ffdb8d; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.library-clear { display: flex; align-items: center; gap: 8px; color: #f5d492; font-variant-numeric: tabular-nums; }
+.library-clear .tag { --ring: #e8be76; }
+.library-chapter:has(.library-clear) { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.library-chapter.locked { --fill: #2e231d; --hl: #48372b; --sd: #211814; --ring: #776044; }
+.library-chapter.locked .library-emblem { filter: saturate(.5) brightness(.72); }
+.library-chapter.locked :is(.library-title, .library-number) { color: #c7b299; }
+.library-locked { display: flex; align-items: center; gap: 8px; max-width: 195px; color: #d5c0a5; word-break: keep-all; }
+.library-controls, .library-confirm { display: flex; align-items: center; gap: 8px; }
+.library-confirm { grid-column: 2 / -1; flex-wrap: wrap; color: #ffe0ad; }
+.library-controls button, .library-confirm button { min-height: 44px; padding: 4px 10px; white-space: nowrap; }
+.library-empty { --fill: #31231b; --ring: #8d6b45; display: flex; align-items: center; gap: 14px;
+  padding: 18px; color: #f5ddbc; word-break: keep-all; }
+#library button.px:is(:hover, :focus-visible, .kb) { --ring: #ffe28a; }
+#library button.px:focus-visible { outline: var(--dot) solid #ffe28a; outline-offset: var(--dot); }
+#library button.library-chapter:is(:hover, :focus-visible, .kb) { --fill: #50331f; }
+#overlay .result-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 12px; }
+@media (min-width: 1100px) {
+  #library-heading { font-size: 45px; line-height: 60px; }
+  .library-title { font-size: 30px; line-height: 44px; }
+  .library-start { padding-left: 12px; }
+}
+@media (max-width: 640px) {
+  #library { padding-top: calc(var(--hud-y) + var(--dot) * 32); }
+  .library-chapter, .library-chapter:has(.library-clear), .library-custom { grid-template-columns: auto minmax(0, 1fr); }
+  .library-chapter .library-emblem, .library-custom .library-emblem { grid-row: span 2; }
+  .library-locked, .library-clear, .library-start, .library-controls { grid-column: 2; }
+  .library-locked { max-width: none; }
+  .library-custom:has(.library-confirm:not([hidden])) .library-confirm { grid-column: 1 / -1; }
+}

@@ -1,0 +1,121 @@
+/* The investigation notebook: a dot panel under the notebook button, tabs as dot buttons, entries
+   as inventory slots grouped by kind. */
+/* Held sideways the panel starts under the HUD's top row, prompt card included. */
+#dossier { --fill: #1f0f15; position: absolute; z-index: 7; top: calc(var(--hud-bottom, 72px) + 10px); left: var(--hud-x);
+  bottom: calc(14px + var(--safe-b)); width: min(46vw, 600px); padding: calc(var(--dot) * 5); display: flex; flex-direction: column; }
+#dossier.wide { width: min(calc(100vw - 28px - var(--safe-l) - var(--safe-r)), 1100px); }
+#dossier nav { display: flex; flex-wrap: wrap; gap: calc(var(--dot) * 4); margin-bottom: calc(var(--dot) * 6); }
+#dossier nav button { position: relative; padding: 0 calc(var(--dot) * 4); line-height: var(--lh); }
+#dossier nav button.has-unread::after { content: ""; position: absolute; top: calc(var(--dot) * -2); right: calc(var(--dot) * -2);
+  width: calc(var(--dot) * 5); height: calc(var(--dot) * 5); background: var(--bad);
+  box-shadow: 0 0 0 var(--dot) var(--ol), inset var(--dot) var(--dot) 0 #ff9aaa; pointer-events: none; }
+#dossier nav button.on { --ring: #ffe28a; --fill: var(--good); --hl: #ffe28a; --sd: #b07f22; color: var(--paper-ink); }
+#dossier nav .close { margin-left: auto; }
+/* The pane under the tabs is a fixed box: what is longer than it is turned in pages (pages.js), never
+   scrolled. The inset leaves room for the frames' shadows. */
+#dossier .pane { flex: 1; min-height: 0; display: flex; flex-direction: column;
+  padding: calc(var(--dot) * 2) calc(var(--dot) * 5) calc(var(--dot) * 5) calc(var(--dot) * 2); }
+#dossier .pane > .list { flex: 1; min-height: 0; }
+#dossier .empty { color: var(--ink-dim); }
+
+.chronicle { list-style: none; margin: 0; padding: 0; }
+#dossier .chronicle { overflow: auto; overscroll-behavior: contain; }
+.chronicle-row { padding: calc(var(--dot) * 4) calc(var(--dot) * 2);
+  border-bottom: var(--dot) solid #503041; overflow-wrap: anywhere; word-break: keep-all; }
+.chronicle-row:last-child { border-bottom: 0; }
+.chronicle-row .meta { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--dot) * 4); }
+.chronicle-row .time { color: var(--good); --fill: #3c2325; --ring: #a77533; }
+.chronicle-row .place { color: var(--ink-dim); }
+.chronicle-row .source { --fill: #1e2526; --ring: #58817a; --hl: #354644; }
+.chronicle-row .source-card { --fill: #2e253b; --ring: #8260a2; --hl: #4b365e; }
+.chronicle-row .source-debate { --fill: #4a1c2c; --ring: #b4576d; --hl: #6c2e42; }
+.chronicle-row p { margin-top: calc(var(--dot) * 3); }
+
+/* The entry book: the slots and their pages beside the picked card; held upright, the slots alone. */
+#dossier .book { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr);
+  gap: calc(var(--dot) * 8); }
+#dossier .shelf { min-height: 0; display: flex; flex-direction: column; }
+#dossier .shelf .list { flex: 1; min-height: 0; }
+#dossier .kind-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+#dossier .kind-head b { font-weight: normal; color: var(--ink-dim); }
+#dossier .inventory { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--dot) * 40), 1fr)); gap: calc(var(--dot) * 6);
+  align-content: start; }
+#dossier .slot { position: relative; --fill: #3a2230; --hl: #4f2d3f; min-width: 0; display: flex; flex-direction: column; align-items: center;
+  gap: calc(var(--dot) * 2); padding: calc(var(--dot) * 3) calc(var(--dot) * 2) calc(var(--dot) * 1); }
+#dossier .slot.unread::after { content: ""; position: absolute; top: calc(var(--dot) * -2); right: calc(var(--dot) * -2);
+  width: calc(var(--dot) * 6); height: calc(var(--dot) * 6); background: var(--bad);
+  box-shadow: 0 0 0 var(--dot) var(--ol), inset var(--dot) var(--dot) 0 #ff9aaa; pointer-events: none; }
+#dossier .slot.on { --ring: #ffe28a; --fill: #6b2f45; }
+#dossier .slot .art { height: calc(var(--dot) * 32); display: grid; place-items: center; }
+#dossier .slot .cap { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 18px; }
+/* Drawn sprites (door, record, item box) at twice their dots, like the 32-dot pictures beside them. */
+#dossier .slot .art .spr, #choices .art .spr, #sheet .art .spr { width: calc(var(--w) * var(--dot) * 2); height: calc(var(--h) * var(--dot) * 2); }
+
+/* The picked entry, as its card. */
+#dossier .detail { display: flex; justify-content: center; align-items: center; padding: 0 calc(var(--card-dot) * 3) calc(var(--card-dot) * 3) 0; }
+/* Held upright a picked entry opens on its own (dossier.js renderReader): the way back and the turns to the
+   entries either side in a row over the card, which takes the rest of the pane. */
+#dossier .reader { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--dot) * 6); }
+#dossier .reader .bar { flex: none; display: flex; align-items: center; justify-content: space-between; }
+#dossier .reader .back { display: flex; align-items: center; gap: calc(var(--dot) * 4); padding: calc(var(--dot) * 2) calc(var(--dot) * 6); }
+#dossier .reader .turns { display: flex; gap: calc(var(--dot) * 6); }
+#dossier .reader .turn { width: calc(var(--dot) * 20); height: calc(var(--dot) * 16); display: grid; place-items: center; }
+#dossier .reader .detail { flex: 1; min-height: 0; align-self: center; }
+
+/* The whole board in view: as big as the room above the legend holds, in the board's shape. The frame
+   is eight dots across both ways (ring and padding). */
+#dossier .map-room { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
+#dossier .map { padding: calc(var(--dot) * 3);
+  width: min(100cqw, calc((100cqh - var(--dot) * 8) * var(--board-aspect) + var(--dot) * 8)); }
+#dossier .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: calc(var(--dot) * 6); align-content: start; }
+#dossier .person { --fill: #3a2230; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 10px; padding: calc(var(--dot) * 3);
+  text-align: left; }
+#dossier .person:hover, #dossier .person.kb { --ring: #ffe28a; }
+#dossier .person .chip { grid-row: span 2; }
+#dossier .person b { font-weight: normal; word-break: keep-all; }
+#dossier .person span:last-child { color: var(--ink-dim); }
+#dossier .entry { padding: calc(var(--dot) * 5) 0; border-bottom: var(--dot) solid #3a2230; word-break: keep-all; }
+#dossier .entry b { font-weight: normal; color: var(--good); }
+#dossier .entry p { margin-top: 6px; }
+
+/* A profile: the illustration beside the paper sheet, which is turned in pages when it runs long. Held
+   sideways the back button lies on the picture's corner, so the sheet has the column's whole height;
+   held upright they stack under it, the picture taking two fifths of the room. */
+#dossier .profile { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: minmax(0, 1fr); grid-template-areas: "pic sheet"; gap: calc(var(--dot) * 6); }
+#dossier .profile .back { position: absolute; z-index: 1; left: calc(var(--dot) * 4); top: calc(var(--dot) * 4); display: flex; align-items: center;
+  gap: calc(var(--dot) * 4); padding: calc(var(--dot) * 2) calc(var(--dot) * 6); }
+/* The picture fits the box the grid gives it, a size container. A pixel portrait takes the largest width
+   that is whole device pixels per dot (style.css --step) and fits both ways. */
+#dossier .profile .pic { grid-area: pic; min-height: 0; display: grid; place-items: center; padding: calc(var(--dot) * 3); }
+#dossier .profile .pic:has(.original) { container-type: size; }
+#dossier .profile .pic .original { display: block; max-width: 100cqw; max-height: 100cqh; object-fit: contain; }
+#dossier .profile .pic .original.pixel { width: round(down, min(100cqw, 100cqh), calc(64 * var(--step))); max-width: none; max-height: none;
+  image-rendering: pixelated; }
+#dossier .profile .pic .framed, #dossier .profile .pic .ghost { --k: 2; }
+#dossier .profile .sheet { grid-area: sheet; align-self: start; max-height: 100%; display: flex; flex-direction: column;
+  padding: calc(var(--dot) * 5) calc(var(--dot) * 7) calc(var(--dot) * 7); word-break: keep-all; }
+#dossier .profile .sheet .list { flex: 0 1 auto; min-height: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr);
+  gap: calc(var(--dot) * 2) calc(var(--dot) * 8); align-content: start; }
+#dossier .profile h3 { grid-column: 1 / -1; font-size: 30px; line-height: 44px; padding-bottom: calc(var(--dot) * 2); }
+#dossier .profile .fact { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+#dossier .profile .fact b { font-weight: normal; color: #8e2433; }
+#dossier .profile .bio { grid-column: 1 / -1; }
+#dossier .profile .bio.first { padding-top: calc(var(--dot) * 5); border-top: var(--dot) solid #d6c4a2; }
+
+/* Held sideways on a short screen the notebook takes the room under the buttons, over the prompt card. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #dossier { top: calc(var(--hud-y) + var(--dot) * 34); }
+}
+
+@media (orientation: portrait) {
+  #dossier .book { grid-template-columns: minmax(0, 1fr); }
+  #dossier .profile { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-areas: "back" "pic" "sheet"; }
+  #dossier .profile .back { position: static; grid-area: back; justify-self: start; }
+  /* Held upright the talk log, skip and AUTO buttons stand in the row under the top one (hud.css), above the
+     notebook, so the notebook starts under that row, where the round track does, and covers the track
+     and the prompt card. */
+  #dossier { top: calc(var(--buttons-foot) + var(--dot) * 2); left: var(--hud-x); right: var(--hud-r); width: auto; bottom: calc(12px + var(--safe-b)); }
+  #dossier.wide { width: auto; }
+}

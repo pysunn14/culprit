@@ -1,0 +1,37 @@
+/* The talk log (log.js): a dark veil over the whole stage, under the settings row, and on it a list
+   that scrolls, the one list in the game that does; everywhere else long lists are turned in pages. Held
+   sideways it is a column in the middle, so a line never runs wider than about 26 letters; upright it
+   takes the screen's width. Each line has its speaker's name in their colour over it; a thought is in
+   brackets and the thought colour, a statement of a debate has its red words and a red bar at its side,
+   and a line the skip passed over is dim. */
+#log { position: absolute; inset: 0; z-index: 14; display: flex; justify-content: center; background: rgba(8, 4, 5, .92); backdrop-filter: blur(2px);
+  padding: calc(var(--hud-y) + var(--dot) * 30) var(--hud-r) calc(14px + var(--safe-b)) var(--hud-x); }
+#log .col { width: min(100%, calc(var(--fs-talk) * 26)); min-height: 0; display: flex; flex-direction: column; }
+#log header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: calc(var(--dot) * 8);
+  padding-bottom: calc(var(--dot) * 5); border-bottom: var(--dot) solid var(--gold); }
+#log h2 { color: var(--good); }
+#log .close { padding: 0 calc(var(--talk-dot) * 10); line-height: var(--lh); }
+#log .list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: calc(var(--dot) * 6) calc(var(--dot) * 4) calc(var(--dot) * 10) 0;
+  scrollbar-width: thin; scrollbar-color: var(--gold) transparent; }
+
+#log .sec { display: flex; align-items: center; gap: calc(var(--dot) * 5); margin: calc(var(--dot) * 8) 0 calc(var(--dot) * 4);
+  color: var(--good); }
+#log .sec::after { content: ""; flex: 1; height: var(--dot); background: #5d2c3f; }
+#log .line { margin-bottom: calc(var(--talk-dot) * 10); white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+#log .line .who { display: block; color: var(--c, var(--gold)); }
+#log .line.inner, #log .line.inner .who { color: var(--inner); }
+#log .line.stmt { padding-left: calc(var(--dot) * 5); border-left: calc(var(--dot) * 2) solid var(--kw); }
+#log .line .kw { color: var(--kw); text-decoration: underline var(--dot); text-underline-offset: calc(var(--dot) * 2); text-decoration-skip-ink: none; }
+#log .line.skipped { opacity: .5; }
+/* A question the player asked, before its answer: its label after the question mark, in the question
+   words' blue. A role card's notes turned up at the end: a line each, in the writer's colour bar. */
+#log .line.ask { display: flex; align-items: center; gap: calc(var(--talk-dot) * 6); color: var(--qw); }
+#log .line.ask .spr { flex: none; }
+#log .line.memo { padding-left: calc(var(--dot) * 5); border-left: calc(var(--dot) * 2) solid var(--c, var(--gold)); }
+#log .line.memo .row { display: block; }
+
+/* Held upright the log button stands in the row under the top one (hud.css), so the column starts under
+   that row; at the table it keeps the top row (opening.css). */
+@media (orientation: portrait) {
+  #stage:not(.at-table) #log { padding-top: calc(var(--buttons-foot) + var(--dot) * 4); }
+}

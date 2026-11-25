@@ -1,0 +1,94 @@
+/* The break of a statement (shatter.js): over every screen, under the settings buttons and the skip button,
+   which stay to be pressed. The band of dots leans across the upper screen; the detective's cut-in is a strip
+   across the lower screen, its slanted end to the left, with the face standing out of the strip's top and
+   "논파!" on its left.
+
+   The pieces as laid are the still cut, the one shown when the screen keeps still (hud.js reducedMotion):
+   the shards a dot or two apart, the burst on the word, the cut-in and the word in place. Played, .run moves
+   them, every time in ms from the start:
+      0  the dimmed screen, and the band opening over it with the statement, which holds still
+    260  the word is struck: the burst on it, the first cracks round it, the band jolting
+    380  the cracks run the band's length
+    520  a white flash, and the band flies apart in shards
+    600  the cut-in slides in from the right, the face pushed out at the viewer
+    700  "논파!" is stamped on it
+   1250  it all fades, gone at 1450, when shatter.js lets the story go on (shatter-life) */
+#shatter { position: absolute; inset: 0; z-index: 12; overflow: hidden; pointer-events: none;
+  --band-y: 34%; --cut-top: 57%; --cut-h: 30dvh; }
+#shatter > div { position: absolute; }
+#shatter .dim { inset: 0; background: rgba(12, 5, 8, .8); }
+/* A dot of the band is a dot of the cut-in lines (hud.css #statement), a device pixel smaller per step of
+   --band-fit for a statement too long for the band's lines; .dot is one, measured by the script. */
+#shatter .band { left: 50%; top: var(--band-y); transform: translate(-50%, -50%) rotate(var(--cut-tilt));
+  --band-dot: max(1px, var(--fs-cut) / 15 - var(--band-fit, 0) * var(--step)); }
+#shatter .band .dot { position: absolute; width: var(--band-dot); height: 0; }
+#shatter canvas { position: absolute; display: block; image-rendering: pixelated; }
+#shatter .shard { transform: translate(var(--gx), var(--gy)); }
+#shatter .whole, #shatter .crack, #shatter .flash { opacity: 0; }
+/* The flash is a white light from the struck word (--fx, --fy, set by the script) over the screen. */
+#shatter .flash { inset: 0; background: radial-gradient(circle at var(--fx) var(--fy), #fff 0 6vmax, rgba(255, 255, 255, .8) 14vmax,
+  rgba(255, 255, 255, .25) 42vmax, rgba(255, 255, 255, .1)); }
+
+#shatter .cut { left: 0; right: 0; top: var(--cut-top); height: var(--cut-h); }
+#shatter .strip { position: absolute; inset: 0 0 0 6vw; clip-path: polygon(calc(var(--cut-h) * .4) 0, 100% 0, 100% 100%, 0 100%);
+  border-block: calc(var(--dot) * 2) solid var(--gold);
+  background: repeating-linear-gradient(transparent 0 calc(var(--dot) * 9), rgba(255, 243, 220, .12) calc(var(--dot) * 9) calc(var(--dot) * 10)),
+    color-mix(in srgb, var(--c) 45%, #1a0c13);
+  box-shadow: inset 0 var(--dot) 0 var(--ol), inset 0 calc(var(--dot) * -1) 0 var(--ol); }
+/* The face in the bust framing (hud.js portraitBox), its foot on the strip's foot and its head out over the
+   strip's top, where the framing does not cut it off. Hidden with the big portrait (hud.js portrait switch). */
+#shatter .who { position: absolute; right: 7vw; bottom: 0; height: calc(var(--cut-h) * 1.3); aspect-ratio: 5 / 4; transform-origin: 50% 100%; }
+#shatter .who > * { width: 100%; height: 100%; }
+#shatter .who > .framed { overflow: visible; clip-path: inset(-100vh 0 0 0); }
+#stage.portrait-off #shatter .who { visibility: hidden; }
+/* The huge dot text and its outline are the splash's (style.css #flash). */
+#shatter .word { position: absolute; left: calc(6vw + var(--cut-h) * .5); top: 50%; translate: 0 -50%; font-weight: normal;
+  color: var(--good); white-space: nowrap; }
+
+@media (orientation: portrait) {
+  #shatter { --band-y: 30%; --cut-top: 62%; --cut-h: 24dvh; }
+  #shatter .strip { left: 0; }
+  #shatter .who { right: -3vw; }
+  #shatter .word { left: calc(16px + var(--safe-l)); }
+}
+
+#shatter.run { animation: shatter-life 1450ms both; }
+#shatter.run .dim { animation: shatter-in 80ms steps(2) both; }
+#shatter.run .band { animation: band-open 80ms steps(2) both, band-jolt 120ms steps(1) 260ms both; }
+#shatter.run .whole { opacity: 1; animation: shatter-gone 1ms 380ms forwards; }
+#shatter.run .crack { animation: shatter-show 120ms 260ms; }
+#shatter.run .star { animation: star-burst 440ms steps(2) 260ms both; }
+#shatter.run .shard { animation: shard-fly 560ms steps(4) 520ms both; }
+#shatter.run .flash { animation: shatter-flash 200ms steps(3) 520ms; }
+#shatter.run .cut { animation: cut-in 200ms steps(4) 600ms both; }
+#shatter.run .who { animation: who-out 200ms steps(3) 620ms both; }
+#shatter.run .word { animation: word-stamp 150ms steps(3) 700ms both; }
+
+/* Agreeing (shatter.js): the band holds whole under the burst, as the still cut shows it too, and rings in the agree
+   colour once the word is struck; the flash is the agree colour's and the stamped word is "찬동!" in it. */
+#shatter.agree .whole { opacity: 1; }
+#shatter.agree.run .whole { animation: none; }
+#shatter.agree.run .band { animation: band-open 80ms steps(2) both, band-ring 400ms steps(2) 380ms both; }
+#shatter.agree .flash { background: radial-gradient(circle at var(--fx) var(--fy), #e6fff7 0 6vmax, rgba(111, 227, 193, .7) 14vmax,
+  rgba(111, 227, 193, .2) 42vmax, rgba(111, 227, 193, .08)); }
+#shatter.agree .word { color: var(--agree); }
+@keyframes band-ring { to { filter: drop-shadow(var(--band-dot) 0 0 var(--agree)) drop-shadow(calc(var(--band-dot) * -1) 0 0 var(--agree))
+  drop-shadow(0 var(--band-dot) 0 var(--agree)) drop-shadow(0 calc(var(--band-dot) * -1) 0 var(--agree)); } }
+
+@keyframes shatter-life { 0%, 86% { opacity: 1; animation-timing-function: steps(3); } to { opacity: 0; } }
+@keyframes shatter-in { from { opacity: 0; } }
+@keyframes band-open { from { scale: 1 0; } }
+@keyframes band-jolt { 0% { translate: calc(var(--band-dot) * -2) var(--band-dot); } 33% { translate: calc(var(--band-dot) * 2) calc(var(--band-dot) * -1); }
+  66% { translate: calc(var(--band-dot) * -1) 0; } to { translate: 0 0; } }
+@keyframes shatter-gone { from, to { opacity: 0; } }
+@keyframes shatter-show { from, to { opacity: 1; } }
+@keyframes star-burst { 0% { opacity: 0; scale: .5; } 1% { opacity: 1; scale: .5; } 20% { scale: 1.15; } 55% { opacity: 1; scale: 1; }
+  70% { opacity: 1; scale: 1.9; } to { opacity: 0; scale: 2.4; } }
+@keyframes shard-fly {
+  from { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+  45% { transform: translate(calc(var(--dx) * .55), calc(var(--dy) * .55 - var(--up))) rotate(calc(var(--r) * .45)) scale(1); opacity: 1; }
+  to { transform: translate(var(--dx), calc(var(--dy) + var(--fall))) rotate(var(--r)) scale(var(--s)); opacity: 0; } }
+@keyframes shatter-flash { from { opacity: 1; } to { opacity: 0; } }
+@keyframes cut-in { from { translate: 105vw 0; } 75% { translate: -3vw 0; } to { translate: 0 0; } }
+@keyframes who-out { from { scale: 1.3; } }
+@keyframes word-stamp { from { opacity: 0; scale: 2.2; } }

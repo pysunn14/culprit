@@ -1,0 +1,321 @@
+{
+  "title": "샘플 저택",
+  "frame": "등장인물들이 테이블에 둘러앉아 추리 보드게임 『저택의 밤』을 한 판 하고 있다. 사건은 보드게임 속 시나리오이며, 각자 받은 역할 카드대로 연기한다.",
+  "people": [
+    {
+      "id": "p1",
+      "role": "cast"
+    },
+    {
+      "id": "p2",
+      "role": "cast"
+    },
+    {
+      "id": "p3",
+      "role": "cast"
+    },
+    {
+      "id": "p4",
+      "role": "cast"
+    },
+    {
+      "id": "p5",
+      "role": "cast"
+    },
+    {
+      "id": "n1",
+      "role": "background"
+    }
+  ],
+  "items": [
+    {
+      "id": "study_key",
+      "name": "서재 열쇠",
+      "kind": "key",
+      "category": "key",
+      "shows": []
+    },
+    {
+      "id": "jewel",
+      "name": "보석",
+      "kind": "valuable",
+      "category": "jewel",
+      "shows": []
+    },
+    {
+      "id": "ledger",
+      "name": "열쇠 대출 장부",
+      "kind": "clue",
+      "category": "document",
+      "shows": [
+        "possession"
+      ]
+    },
+    {
+      "id": "photo",
+      "name": "창문 사진",
+      "kind": "clue",
+      "category": "photo",
+      "shows": [
+        "presence"
+      ]
+    },
+    {
+      "id": "boots",
+      "name": "장화",
+      "kind": "clue",
+      "category": "clothing",
+      "shows": [
+        "presence",
+        "trace"
+      ]
+    },
+    {
+      "id": "teacup",
+      "name": "식은 찻잔",
+      "kind": "clue",
+      "category": "tableware",
+      "shows": [
+        "presence"
+      ]
+    },
+    {
+      "id": "gloves",
+      "name": "장갑",
+      "kind": "clue",
+      "category": "clothing",
+      "shows": [
+        "trace"
+      ]
+    },
+    {
+      "id": "umbrella",
+      "name": "우산",
+      "kind": "clue",
+      "category": "clothing",
+      "shows": [
+        "presence"
+      ]
+    },
+    {
+      "id": "handkerchief",
+      "name": "손수건",
+      "kind": "clue",
+      "category": "clothing",
+      "shows": [
+        "presence"
+      ]
+    },
+    {
+      "id": "music_box",
+      "name": "오르골",
+      "kind": "valuable",
+      "category": "clockwork",
+      "shows": [
+        "state"
+      ],
+      "lasts": 2,
+      "started": "태엽을 감으면",
+      "running": "울린다",
+      "sound": true,
+      "once": "오늘 밤 태엽을 감은 것은 한 번뿐이다."
+    },
+    {
+      "id": "ice_pick",
+      "name": "얼음송곳",
+      "kind": "clue",
+      "category": "blade",
+      "shows": []
+    },
+    {
+      "id": "paper_knife",
+      "name": "종이칼",
+      "kind": "clue",
+      "category": "blade",
+      "shows": []
+    },
+    {
+      "id": "candlestick",
+      "name": "촛대",
+      "kind": "clue",
+      "category": "blunt",
+      "shows": []
+    }
+  ],
+  "slots": [
+    {
+      "id": "s1",
+      "label": "19:00"
+    },
+    {
+      "id": "s2",
+      "label": "19:30"
+    },
+    {
+      "id": "s3",
+      "label": "20:00"
+    }
+  ],
+  "rules": {
+    "latch": "common",
+    "trace": "knowledge",
+    "sound": "knowledge",
+    "one_place": "common",
+    "sight": "common",
+    "item_one_place": "common",
+    "single_holder": "common",
+    "held": "common",
+    "carry": "common",
+    "dust": "common",
+    "pool": "common",
+    "wound": "common",
+    "arms": "common",
+    "fall": "common",
+    "witness": "common",
+    "ride": "common",
+    "stain": "common",
+    "cover": "common",
+    "sign": "common",
+    "order": "common"
+  },
+  "board": {
+    "name": "샘플 저택",
+    "width": 16,
+    "height": 8,
+    "start": "hall",
+    "rooms": [
+      {
+        "id": "garden",
+        "name": "정원",
+        "kind": "outdoor",
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 8,
+        "trace": "젖은 흙"
+      },
+      {
+        "id": "study",
+        "name": "서재",
+        "kind": "room",
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4,
+        "trace": "잉크 얼룩"
+      },
+      {
+        "id": "kitchen",
+        "name": "부엌",
+        "kind": "room",
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4,
+        "trace": ""
+      },
+      {
+        "id": "hall",
+        "name": "홀",
+        "kind": "room",
+        "x": 4,
+        "y": 4,
+        "w": 8,
+        "h": 4,
+        "trace": ""
+      },
+      {
+        "id": "attic",
+        "name": "다락",
+        "kind": "room",
+        "x": 13,
+        "y": 0,
+        "w": 3,
+        "h": 4,
+        "trace": ""
+      },
+      {
+        "id": "storeroom",
+        "name": "창고",
+        "kind": "room",
+        "x": 12,
+        "y": 4,
+        "w": 4,
+        "h": 4,
+        "trace": ""
+      }
+    ],
+    "openings": [
+      {
+        "id": "o1",
+        "kind": "door",
+        "rooms": [
+          "hall",
+          "study"
+        ],
+        "key": "study_key",
+        "pos": 0.5
+      },
+      {
+        "id": "o2",
+        "kind": "door",
+        "rooms": [
+          "hall",
+          "kitchen"
+        ],
+        "key": "",
+        "pos": 0.5
+      },
+      {
+        "id": "o3",
+        "kind": "door",
+        "rooms": [
+          "hall",
+          "garden"
+        ],
+        "key": "",
+        "pos": 0.5
+      },
+      {
+        "id": "o4",
+        "kind": "vent",
+        "rooms": [
+          "study",
+          "kitchen"
+        ],
+        "key": "",
+        "pos": 0.3
+      },
+      {
+        "id": "o5",
+        "kind": "window",
+        "rooms": [
+          "study",
+          "garden"
+        ],
+        "key": "",
+        "pos": 0.5
+      },
+      {
+        "id": "o6",
+        "kind": "stairs",
+        "rooms": [
+          "kitchen",
+          "attic"
+        ],
+        "key": "",
+        "pos": 0.5
+      },
+      {
+        "id": "o7",
+        "kind": "door",
+        "rooms": [
+          "attic",
+          "storeroom"
+        ],
+        "key": "",
+        "pos": 0.5
+      }
+    ]
+  }
+}

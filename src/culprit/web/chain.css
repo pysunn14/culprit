@@ -1,0 +1,65 @@
+/* The rebuttal chain (chain.js) and the debate's questions (ask.js): a dot per pick over the step, the
+   chips, the agree button and the question buttons. A retort and the words that finish the detective's line
+   in a quiz are the paper speech bubble (hud.css); agreeing is a button in the agree colour; a question is a
+   dark chip ringed in the question words' colour with a question mark, which turns to a tick once asked. */
+
+/* The dots: one per pick, linked by a one-dot bar; the picks made are lit, the one being made ringed. */
+.steps { flex: none; display: flex; align-items: center; gap: calc(var(--dot) * 5); padding: calc(var(--dot) * 2); }
+.steps i { position: relative; width: calc(var(--dot) * 7); height: calc(var(--dot) * 7); background: #3a2230;
+  box-shadow: inset var(--dot) var(--dot) 0 #4f2d3f, inset calc(var(--dot) * -1) calc(var(--dot) * -1) 0 #1a0c13, 0 0 0 var(--dot) var(--ol); }
+.steps i + i::before { content: ""; position: absolute; right: calc(100% + var(--dot)); top: calc(var(--dot) * 3); width: calc(var(--dot) * 3);
+  height: var(--dot); background: #8a6a3a; }
+.steps i.done { background: var(--good); box-shadow: inset var(--dot) var(--dot) 0 #ffe28a, inset calc(var(--dot) * -1) calc(var(--dot) * -1) 0 #b07f22,
+  0 0 0 var(--dot) var(--ol); }
+.steps i.on { background: var(--paper); box-shadow: inset var(--dot) var(--dot) 0 #fffaf0, inset calc(var(--dot) * -1) calc(var(--dot) * -1) 0 #d6c4a2,
+  0 0 0 var(--dot) var(--gold), 0 0 0 calc(var(--dot) * 2) var(--ol); animation: bob .8s steps(2) infinite; }
+/* Held sideways the dots take no height from the options: in the chips' column they share the foot with
+   the questions and the way back, and over the cards they sit with the "질문" button in the band of the
+   page turner, at its left. Held upright they head the column and the cards, and the questions and the
+   way back keep a row of their own under the chips. */
+#rebut .foot { align-self: stretch; display: flex; align-items: center; gap: calc(var(--dot) * 8); }
+#rebut .foot .row { flex: 1; display: flex; align-items: center; gap: calc(var(--dot) * 8); }
+.asks { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--dot) * 6); }
+#choices .chainbar { position: absolute; left: 0; bottom: calc(var(--dot) * 2); display: flex; align-items: center; gap: calc(var(--dot) * 8); }
+@media (orientation: portrait) {
+  #rebut .foot { display: contents; }
+  #rebut .steps { order: -1; margin-bottom: calc(var(--dot) * 4); }
+  #rebut .foot .row { flex: none; align-self: stretch; }
+  #choices .chainbar { position: static; margin-bottom: calc(var(--dot) * 4); }
+}
+
+/* The engine's question over a card step, in the prompt card's gold. */
+#choices .head { flex: none; margin: 0 calc(var(--dot) * 2) calc(var(--dot) * 6); color: var(--good); text-shadow: var(--outline); word-break: keep-all; }
+/* Whom a person pick asks for is the detective's thought (app.js renderBeat), in the colour the dialogue box
+   gives a thought (talk.css). */
+#choices .head.inner { color: var(--inner); }
+
+/* Questions: on a chain's foot, in the list of a debate's questions, and the button that opens that list. */
+.px.ask { --ring: var(--qw); --fill: #1b2a35; --hl: #2b4152; --sd: #101920; color: var(--ink); display: flex; align-items: center;
+  gap: calc(var(--talk-dot) * 6); padding: calc(var(--talk-dot) * 4) calc(var(--talk-dot) * 12) calc(var(--talk-dot) * 4) calc(var(--talk-dot) * 8);
+  text-align: left; word-break: keep-all; }
+.px.ask .spr { flex: none; }
+.px.ask.asked { --ring: var(--qw-asked); color: var(--ink-dim); }
+.px.ask:hover, .px.ask.kb { --fill: #24394a; }
+#rebut .asks .ask, #choices .asks .ask { animation: pop-in .3s steps(3) both; animation-delay: calc(var(--i, 0) * 70ms); }
+#rebut[data-kind="ask"] .list { gap: calc(var(--dot) * 6); padding-bottom: calc(var(--dot) * 4); }
+
+#rebut .opt:hover, #rebut .opt.kb { --ring: #ffe28a; }
+
+/* Agreeing (찬동) is an act on the hypothesis the panel holds, not a line of its own: a button in the agree colour
+   with its tick, set apart from the retorts' paper bubbles. */
+#rebut .agree { --ring: var(--agree); --fill: #173a33; --hl: #24574c; --sd: #0d211d; color: #e6fff7; display: flex; align-items: center;
+  gap: calc(var(--talk-dot) * 8); padding: calc(var(--talk-dot) * 6) calc(var(--talk-dot) * 18) calc(var(--talk-dot) * 6) calc(var(--talk-dot) * 12); }
+#rebut .agree .spr { flex: none; }
+#rebut .agree:hover, #rebut .agree.kb { --ring: #c4fff0; --fill: #1f4a41; }
+
+/* Story action badges sit beside the text of the agreement or rebuttal. */
+#rebut[data-kind="dual"] .agree { text-align: left; }
+#rebut .refute { --ring: var(--kw); }
+#rebut .action-badge { display: inline-block; padding-inline: calc(var(--talk-dot) * 4); white-space: nowrap; }
+#rebut .agree .action-badge { background: var(--agree); color: #173a33; }
+#rebut .refute .action-badge { background: var(--k-record); color: #fff3dc; }
+
+:where(html[data-motion="reduce"]) .steps i.on,
+:where(html[data-motion="reduce"]) #rebut .asks .ask,
+:where(html[data-motion="reduce"]) #choices .asks .ask { animation: none; }

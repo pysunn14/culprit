@@ -1,0 +1,43 @@
+/* The board game's own box (gamebox.js): the open box with the lid over it, both pictures one canvas of --w by --h
+   dots at --px a dot, and the game's title printed on the lid. On the table it stands where #opening[data-box] says;
+   over the result it stands above the card. */
+.gamebox { position: relative; width: calc(var(--w) * var(--px)); height: calc(var(--h) * var(--px));
+  filter: drop-shadow(calc(var(--px) * 2) calc(var(--px) * 3) 0 rgba(0, 0, 0, .4)); pointer-events: none; }
+.gamebox img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.gamebox .lid { position: absolute; inset: 0; }
+/* Once open, the lid is off the table (the move off is played by gamebox.js openBox). */
+.gamebox.open .lid { visibility: hidden; }
+/* The title is set upright in a block of --tw by --th dots, its font's dots the picture's, then turned and slanted
+   onto the lid's cover (--m). It is set bold and outlined the way the title screen's logo is (opening.css). */
+.gamebox .title { --o: var(--px); --n: calc(var(--px) * -1); --o2: calc(var(--px) * 2); --c: var(--good);
+  position: absolute; left: 0; top: 0; margin: 0; display: flex; align-items: center; justify-content: center;
+  width: calc(var(--tw) * var(--px)); height: calc(var(--th) * var(--px)); transform-origin: 0 0;
+  transform: translate(calc(var(--tx) * var(--px)), calc(var(--ty) * var(--px))) var(--m);
+  font-size: calc(var(--px) * 15); line-height: calc(var(--px) * 18); color: var(--c); text-align: center;
+  word-break: keep-all; white-space: normal;
+  text-shadow: var(--o) 0 0 var(--c),
+    var(--n) var(--n) 0 var(--ol), 0 var(--n) 0 var(--ol), var(--o) var(--n) 0 var(--ol), var(--o2) var(--n) 0 var(--ol),
+    var(--n) 0 0 var(--ol), var(--o2) 0 0 var(--ol),
+    var(--n) var(--o) 0 var(--ol), 0 var(--o) 0 var(--ol), var(--o) var(--o) 0 var(--ol), var(--o2) var(--o) 0 var(--ol); }
+
+/* On the table: placed by gamebox.js fitBox in the room its place has, under the parts that come out of it. */
+#opening .gamebox { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: none; }
+#opening[data-box] .gamebox { display: block; }
+/* While the box stands at the side, the table keeps that side for it as the screen's shape allows (--box-side,
+   gamebox.js boxRoom): a column at the left of a wide screen, and a strip at the foot of one held upright, which the
+   box shares with the gap above the dialogue box. A phone held sideways has no room to spare beside the cards, and
+   the box lies at the table's edge under them. The cards and the board are laid in the rest (opening.js fitTable). */
+#opening { --box-side: left; }
+#opening[data-box="side"] .stage { align-self: stretch; width: auto; margin-left: clamp(120px, 17vw, 260px); }
+@media (orientation: portrait) {
+  #opening { --box-side: foot; }
+  #opening[data-box="side"] .stage { margin-left: 0; margin-bottom: calc(var(--dot) * 24); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #opening { --box-side: edge; }
+  #opening[data-box="side"] .stage { margin-left: 0; }
+}
+
+/* Over the result, the box and the card stand together in the middle. */
+#overlay { align-content: center; gap: calc(var(--dot) * 10); }
+#overlay .gamebox[hidden] { display: none; }

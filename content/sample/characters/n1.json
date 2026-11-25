@@ -1,0 +1,19 @@
+{
+  "id": "n1",
+  "name": "집사",
+  "short_name": "집사",
+  "portrait": "",
+  "portrait_style": "illustration",
+  "art": "",
+  "profile": {
+    "facts": [],
+    "bio": ""
+  },
+  "first_person": "",
+  "calls": {},
+  "speech": "",
+  "tics": [],
+  "debate": "",
+  "relations": {},
+  "lines": []
+}

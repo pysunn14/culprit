@@ -1,0 +1,256 @@
+/* Title, then the board-game opening: the table felt, dealt and flipped cards. */
+
+#boot-notice { position: absolute; inset: 0; z-index: 15; display: grid; place-items: center;
+  padding: calc(20px + var(--safe-t)) calc(20px + var(--safe-r)) calc(20px + var(--safe-b)) calc(20px + var(--safe-l));
+  background: #120a0d; cursor: pointer; }
+#boot-notice.leaving { animation: stepOut .35s steps(3) forwards; pointer-events: none; }
+#boot-notice .card { --fill: #24151b; --hl: #54313d; --sd: #150b0f; --ring: #d4a457;
+  width: min(560px, 100%); padding: calc(var(--dot) * 9) calc(var(--dot) * 10);
+  display: grid; justify-items: center; gap: calc(var(--dot) * 6); text-align: center; }
+#boot-notice .eyebrow { color: #f1c575; font-size: 15px; line-height: 24px; letter-spacing: 2px; }
+#boot-notice .title-divider { width: 56%; height: var(--dot); background: #805935; position: relative; }
+#boot-notice .title-divider::after { content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  width: calc(var(--dot) * 5); height: calc(var(--dot) * 3); background: #edb962;
+  clip-path: polygon(20% 33%, 40% 33%, 40% 0, 60% 0, 60% 33%, 80% 33%, 80% 67%, 60% 67%, 60% 100%, 40% 100%, 40% 67%, 20% 67%); }
+#boot-notice .notice-list { list-style: none; margin: 0; padding: 0; width: 100%;
+  display: grid; gap: calc(var(--dot) * 6); color: #fff1d1; font-size: 15px; line-height: 26px;
+  word-break: keep-all; text-wrap: balance; }
+#boot-notice .hint { margin: calc(var(--dot) * 2) 0 0; color: #b99a74; font-size: 15px; line-height: 22px;
+  word-break: keep-all; }
+:where(html[data-motion="reduce"]) #boot-notice.leaving { animation: none; }
+
+#title { position: absolute; inset: 0; z-index: 12; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: clamp(24px, 10dvh, 108px); padding: 16px calc(16px + var(--safe-r)) calc(16px + 6dvh) calc(16px + var(--safe-l));
+  background: #1d1418 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Crect width='1' height='1' fill='%232b1f25'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%232b1f25'/%3E%3C/svg%3E") 0 0 / calc(var(--dot) * 4) calc(var(--dot) * 4);
+  image-rendering: pixelated; overflow: hidden; }
+/* The pack's key visual fills the title at whole device pixels per dot, its sky carried on above it in
+   --sky (opening.js fitKeyArt). With it the logo moves up into the sky, clear of the HUD buttons, and the
+   menu down onto the garden, as dot games set a title over a scene. */
+#title .keyart { position: absolute; overflow: hidden; pointer-events: none; }
+#title .keyart img, #title .keyart .light > i { position: absolute; display: block; image-rendering: pixelated; }
+#title .keyart .art { inset: 0; width: 100%; height: 100%; }
+#title .keyart .light { opacity: 0; animation: flicker calc(7s + var(--i) * 3.3s) step-end calc(var(--i) * -2.9s - 2s) infinite; }
+#title .keyart .cloud { height: auto; animation: drift var(--t) steps(var(--n)) var(--d) infinite; }
+@keyframes drift { from { transform: translateX(var(--from)); } to { transform: translateX(var(--to)); } }
+/* A lamp turned low for a blink, then a shorter one: most of the time the window just glows. */
+@keyframes flicker { 0%, 90% { opacity: 0; } 91% { opacity: 1; } 92% { opacity: 0; } 93.5% { opacity: 1; } 94% { opacity: 0; } }
+#title:has(.keyart:not([hidden])) { justify-content: space-between; background: var(--sky);
+  padding-top: calc(var(--hud-y) + var(--dot) * 26); padding-bottom: calc(16px + var(--safe-b) + 7dvh); }
+#title:has(.hero-art) { row-gap: 12px; }
+#title .title-dock { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; max-width: 100%; }
+#title .menu { position: relative; z-index: 2; }
+#title .logo { position: relative; z-index: 2; flex-shrink: 0; max-width: 100%; text-align: center; }
+#title .logo.px {
+  --fill: #39241c; --hl: #764827; --sd: #251610; --ring: #d4a457;
+  display: grid; justify-items: center; gap: 8px; padding: 10px clamp(14px, 4vw, 44px) 14px;
+}
+#title .eyebrow { color: #f1c575; font-size: 15px; line-height: 24px; }
+#title .title-divider { width: 72%; height: var(--dot); background: #805935; position: relative; }
+#title .title-divider::after { content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  width: calc(var(--dot) * 5); height: calc(var(--dot) * 3); background: #edb962;
+  clip-path: polygon(20% 33%, 40% 33%, 40% 0, 60% 0, 60% 33%, 80% 33%, 80% 67%, 60% 67%, 60% 100%, 40% 100%, 40% 67%, 20% 67%); }
+#title .title-name { --f: 45px; --o: calc(var(--f) / 15); color: #fff1d1; font-size: var(--f);
+  line-height: 1.35; word-break: keep-all; text-wrap: balance; text-shadow: var(--o) var(--o) 0 #86532b; }
+#title :is(.logo-art, .hero-art) { display: block; object-fit: contain; image-rendering: pixelated; }
+#title .logo-art { max-width: min(100%, 640px); max-height: 30dvh; }
+#title .hero-art { position: relative; z-index: 1; height: min(288px, 38dvh); width: auto;
+  flex-shrink: 0; pointer-events: none; }
+#title .menu button { --f: var(--fs-big); --o: calc(var(--f) / 15); font-size: var(--f);
+  position: relative; color: #fff3dc; line-height: var(--lh-big);
+  text-shadow: var(--o) 0 0 var(--ol), calc(var(--o) * -1) 0 0 var(--ol), 0 var(--o) 0 var(--ol), 0 calc(var(--o) * -1) 0 var(--ol),
+    var(--o) var(--o) 0 var(--ol), calc(var(--o) * -1) calc(var(--o) * -1) 0 var(--ol), var(--o) calc(var(--o) * -1) 0 var(--ol),
+    calc(var(--o) * -1) var(--o) 0 var(--ol), 0 calc(var(--o) * 2) 0 var(--ol); }
+#title .menu button.px { --f: 15px; --fill: #39241c; --hl: #764827; --sd: #251610; --ring: #d4a457;
+  width: min(276px, 78vw); min-height: 44px; padding: 6px 20px; line-height: 24px; text-shadow: none; }
+#title .menu button.px:is(:hover, :focus-visible, .kb) { --fill: #654020; --ring: #ffe28a; }
+@media (min-width: 1200px) and (min-height: 700px) {
+  #title .title-name { --f: 75px; }
+  #title .menu button.px { --f: 30px; width: 312px; min-height: 54px; line-height: 38px; }
+}
+@media (max-width: 700px) {
+  #title:has(.keyart:not([hidden])) { padding-top: calc(var(--hud-y) + var(--dot) * 32); }
+  #title .hero-art { height: min(288px, 34dvh); }
+}
+@media (max-width: 380px) { #title .title-name { --f: 30px; } }
+#title .menu { display: flex; flex-direction: column; align-items: center; gap: calc(var(--fs-big) / 15 * 4); }
+/* The menu's cursor rests on the item the keyboard or the mouse points at (keys.js marks it .kb), and on
+   the top item shown while nothing is pointed at. */
+#title .menu .cur { visibility: hidden; }
+#title .menu button.kb .cur, #title .menu:not(:has(.kb)) > :nth-child(1 of :not([hidden])) .cur { visibility: visible; }
+#title .menu button .cur { --dot: calc(var(--f) / 15); position: absolute; right: 100%; top: 50%; translate: calc(var(--dot) * -6) -50%;
+  filter: drop-shadow(var(--dot) 0 0 var(--ol)) drop-shadow(calc(var(--dot) * -1) 0 0 var(--ol)) drop-shadow(0 var(--dot) 0 var(--ol))
+    drop-shadow(0 calc(var(--dot) * -1) 0 var(--ol));
+  animation: nudge .8s steps(2) infinite; }
+#title.leaving .picked { animation: pick .12s steps(1) 4; }
+#title.leaving { animation: stepOut .3s steps(3) .45s forwards; }
+@keyframes pick { 50% { color: var(--good); } }
+@keyframes stepOut { to { opacity: 0; } }
+/* Starting a new game over one underway asks first, in a paper box over the dimmed title like the
+   confirm bubble's (style.css #bubble). */
+#title .ask { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: rgba(8, 4, 5, .72); }
+#title .ask .card { --fs: var(--fs-talk); --lh: var(--lh-talk); font-size: var(--fs); line-height: var(--lh);
+  width: min(calc(var(--talk-dot) * 560), calc(100vw - 32px)); padding: calc(var(--talk-dot) * 20) calc(var(--talk-dot) * 20) calc(var(--talk-dot) * 16);
+  text-align: center; word-break: keep-all; }
+#title .ask .actions { display: flex; justify-content: center; gap: calc(var(--talk-dot) * 16); margin-top: calc(var(--talk-dot) * 16); }
+#title .ask .actions button { padding: calc(var(--talk-dot) * 6) calc(var(--talk-dot) * 18); }
+#stage.titled #emblem, #stage.titled #timer, #stage.titled #suspects, #stage.titled #track,
+#stage.titled #panel, #stage.titled #portrait { visibility: hidden; }
+
+/* Board-game opening: table felt, unfolding board, dealt and flipped cards. Nothing on the table
+   scrolls: the stage takes the room between the paddings and the cards are sized to it (opening.js
+   fitTable). The top padding keeps clear of the mute switch, which stays above. */
+#opening { --more-dot: calc(var(--dot) * 3); position: absolute; inset: 0; z-index: 11; display: flex; flex-direction: column; align-items: center;
+  gap: 2dvh; padding: calc(var(--hud-y) + var(--dot) * 26) 16px calc(18px + var(--safe-b) + var(--more-dot) * 6);
+  background: radial-gradient(120% 90% at 50% 40%, #2f5a3c 0%, #1d3a27 55%, #0e1d14 100%); cursor: pointer; overflow: hidden; }
+#opening::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .025) 0 2px, transparent 2px 6px); }
+#opening .stage { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 2dvh; }
+/* While the cast talk at the table (opening.js), the dialogue box lies over the table's foot and the
+   table keeps room for it (--table-foot): the box's least height, its name tag and a gap. Whoever speaks
+   stands over the table too, between it and the box, where they cover no card: */
+#stage.at-table { --table-foot: calc(14px + var(--safe-b) + var(--lh-talk) * (var(--talk-rows) + .5) + var(--fs-talk) / 15 * 40 + var(--dot) + 2dvh); }
+#stage.at-table #portrait { z-index: 12; }
+#stage.at-table #dialogue { z-index: 13; }
+#stage.at-table #opening { padding-bottom: var(--table-foot); }
+/* on a wide screen, in a column the table leaves free at its right (unless the viewer hid the big
+   portrait), standing in the box so the foot of the picture is behind it; */
+@media (orientation: landscape) and (min-height: 501px) {
+  #stage.at-table { --table-side: 30vw; }
+  #stage.at-table:not(.portrait-off) #opening { padding-right: calc(var(--table-side) + 16px); }
+  #stage.at-table #portrait { top: calc(var(--hud-y) + var(--dot) * 26); bottom: calc(var(--table-foot) - var(--lh-talk) * 2);
+    right: var(--hud-r); width: var(--table-side); }
+}
+/* on a phone held sideways, in the box's half as in the trial (hud.css); */
+@media (orientation: landscape) and (max-height: 500px) {
+  #stage.at-table #opening { padding-bottom: calc(4px + var(--safe-b)); padding-right: calc(50vw + 7px); }
+  #stage.at-table #opening > .more { left: 25%; }
+  #stage.at-table #dialogue { left: calc(50vw + 7px); }
+}
+/* and held upright, where a portrait that size would cover the cards, as a face beside the name tag,
+   which rises half a line above the tag. Held upright, too, the trial's timer pushes the talk log, skip
+   and AUTO buttons under the top row (hud.css). The table shows no timer, so here they keep the top row
+   with the other buttons, the skip at its right end and AUTO left of it, and a page turner sits in the row
+   under it, above the table. */
+@media (orientation: portrait) {
+  #stage.at-table #portrait { visibility: hidden; }
+  #stage.at-table #dialogue .face { display: block; }
+  #stage.at-table #dialogue .face > * { width: calc(var(--lh) * 1.5); height: calc(var(--lh) * 1.5); }
+  #stage.at-table #opening { padding-top: calc(var(--hud-y) + var(--dot) * 60); padding-bottom: calc(var(--table-foot) + var(--lh-talk) / 2); }
+  #stage.at-table #log-toggle { top: calc(var(--hud-y) + var(--dot) * 4.5); left: calc(var(--hud-x) + var(--dot) * 62); right: auto; }
+  #stage.at-table #skip { top: calc(var(--hud-y) + var(--dot) * 4.5); right: var(--hud-r); }
+  #stage.at-table #auto { top: calc(var(--hud-y) + var(--dot) * 4.5); right: calc(var(--hud-r) + var(--dot) * 26); }
+  #stage.at-table #opening .pages { top: calc(var(--dot) * -24); }
+}
+/* The marker that the table moves on with a tap or a key: the dialogue box's marker at three times its
+   dots (its own dark outline grown with it), under the middle of the cards (the bottom padding above
+   keeps them clear of it), hopping and lighting up on the beat so it is seen on a screen this wide. */
+#opening > .more { position: absolute; left: 50%; bottom: calc(14px + var(--safe-b)); translate: -50% 0;
+  animation: hop .8s steps(2) infinite; visibility: hidden; }
+#opening.waits > .more { visibility: visible; }
+#opening > .more .spr { width: calc(var(--w) * var(--more-dot)); height: calc(var(--h) * var(--more-dot));
+  animation: glow .8s steps(2) infinite; } /* a light, not a movement: it keeps blinking under reduced motion */
+@keyframes hop { 50% { transform: translateY(var(--more-dot)); } }
+/* The page turner of a set of cards too many for the table (opening.js fitTable): in the top padding,
+   level with the settings buttons at the other side. */
+#opening .pages { position: absolute; right: 0; top: calc(var(--dot) * -21.5); padding: 0; }
+/* Cards dealt in play leave the timer up in the top row, so their page turner sits under the cards. */
+#opening.over-table .pages { position: static; padding-top: 0; }
+@keyframes glow { 50% { filter: brightness(1.45); } }
+/* Cards drawn during play are dealt over the table itself, which stays dimly in view. */
+#opening.over-table { background: rgba(8, 18, 12, .8); }
+#opening.over-table::before { display: none; }
+.op-caption { color: #f2e3bf; letter-spacing: 4px; font-size: var(--fs-big); line-height: var(--lh-big); text-align: center; word-break: keep-all;
+  text-shadow: 3px 3px 0 rgba(0, 0, 0, .4); animation: rise .5s ease-out; }
+.op-board { flex: none; width: min(980px, 100%); padding: calc(var(--dot) * 3); animation: unfold .9s cubic-bezier(.2, .8, .2, 1);
+  transform-origin: top center; }
+/* A row of cards, wrapped onto as many lines as the card size needs (opening.js fitTable narrows it to
+   its columns); the padding keeps the frames' outlines and shadows in view. A paged row is held at the
+   stage's height (pages.js), so its lines sit in the middle at their own height instead of stretching to
+   fill it; the cards of one line still take the tallest one's height. */
+.op-row { flex: 0 1 auto; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: center;
+  gap: calc(var(--card-dot) * 4);
+  max-width: 100%; padding: calc(var(--card-dot) * 2) calc(var(--card-dot) * 4) calc(var(--card-dot) * 5); }
+
+/* A card dealt face down and turned over: the front lies in the flow and gives the card its size,
+   the back is laid over it. Here are only the ways a card lies: on the table once dealt, and face up
+   there unless it was dealt face down to wait (.held) and has not been turned (.turned). The moves into
+   them, the deal and the turn, are played by the script (opening.js dealCards), as a page of cards
+   coming back into view would play a CSS animation again. */
+.flip { display: flex; flex: none; perspective: 900px; opacity: 0; }
+.flip.dealt { opacity: 1; }
+.flip .inner, .role-draw .inner { position: relative; display: flex; transform-style: preserve-3d; }
+.flip.dealt .inner { transform: rotateY(180deg); }
+.flip .face, .role-draw .face { display: flex; backface-visibility: hidden; }
+.flip .face.back, .role-draw .face.back { position: absolute; inset: 0; }
+.flip .face.back > .gcard, .role-draw .face.back > .gcard { width: 100%; }
+.flip .face.front, .role-draw .face.front { position: relative; transform: rotateY(180deg); }
+/* A card whose two faces both lie in the flow, one over the other, so it takes the taller face's height
+   and the other face stretches to it (the role cards turned to their notes at the end, opening.js). */
+.flip.stack .inner { display: grid; }
+.flip.stack .face { grid-area: 1 / 1; }
+.flip.stack .face.back { position: relative; inset: auto; }
+.flip.stack .face > .gcard { width: var(--cw); }
+/* Cards dealt face down to be turned over one at a time later (the role cards at the end). */
+.flip.held.dealt:not(.turned) .inner { transform: none; }
+
+/* The player's own role card: drawn face down, flipped like a prize card. */
+.role-draw { position: relative; display: grid; place-items: center; }
+.role-draw .rays { position: fixed; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; }
+.role-draw .rays::before { content: ""; position: absolute; left: 50%; top: 50%; width: 170vmax; height: 170vmax;
+  translate: -50% -50%; background: repeating-conic-gradient(rgba(255, 226, 160, .24) 0 6deg, transparent 6deg 18deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0 18%, transparent 52%); mask-image: radial-gradient(circle, #000 0 18%, transparent 52%); }
+.role-draw .flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.role-draw .big-card { position: relative; perspective: 1200px;
+  animation: cardRise .7s cubic-bezier(.2, .8, .2, 1) both, cardFloat 2.4s ease-in-out .7s infinite; }
+.role-draw .inner { transition: transform .7s cubic-bezier(.3, 1.35, .5, 1); }
+.role-draw .face.back { animation: cardGlow 1.6s ease-in-out infinite; }
+/* The shine is drawn on the card itself, so its rounded corners clip it. */
+.role-draw .gcard.front { overflow: clip; }
+.role-draw .gcard.front::after { content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-130%);
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .55) 50%, transparent 65%); }
+.role-draw.revealed .inner { transform: rotateY(180deg); }
+.role-draw.revealed .big-card { animation: cardPop .7s ease-out both; }
+.role-draw.revealed .face.back { animation: none; }
+.role-draw.revealed .rays { animation: raysIn .6s ease-out .15s forwards; }
+.role-draw.revealed .rays::before { animation: raysSpin 18s linear infinite; }
+.role-draw.revealed .flash { animation: flashBurst .6s ease-out; }
+.role-draw.revealed .gcard.front::after { animation: shineSweep 1.1s ease-in-out .75s; }
+/* It rises from the deck below the table, or out of the game's box (--out, opening.js). */
+@keyframes cardRise { from { opacity: 0; transform: var(--out, translateY(45dvh)) scale(.45) rotate(-10deg); } to { opacity: 1; transform: none; } }
+@keyframes cardFloat { 50% { transform: translateY(-10px); } }
+@keyframes cardGlow { 50% { filter: drop-shadow(0 0 16px rgba(255, 214, 140, .9)); } }
+@keyframes cardPop { 45% { transform: scale(1.08); } }
+@keyframes raysIn { to { opacity: 1; } }
+@keyframes raysSpin { to { rotate: 360deg; } }
+@keyframes flashBurst { 15% { opacity: .85; } 100% { opacity: 0; } }
+@keyframes shineSweep { to { transform: translateX(130%); } }
+
+@keyframes unfold { from { opacity: 0; transform: perspective(1200px) rotateX(-75deg) scaleY(.4); } to { opacity: 1; transform: none; } }
+/* The board taken out of the game's box (--out, opening.js): it comes out small and folded, its middle at the box,
+   then unfolds in place from its top edge. */
+.op-board.out { animation-name: unpack; }
+@keyframes unpack { from { opacity: 0; transform: var(--out) scale(.12); transform-origin: 50% 50%; } 15% { opacity: 1; }
+  55% { transform: perspective(1200px) rotateX(-70deg) scaleY(.45); transform-origin: 50% 0; } to { opacity: 1; transform: none; } }
+
+/* Kept still (hud.js reducedMotion; the cards' deal and turn are kept still by opening.js). */
+:where(html[data-motion="reduce"]) .op-board,
+:where(html[data-motion="reduce"]) .op-board.out,
+:where(html[data-motion="reduce"]) .op-caption,
+:where(html[data-motion="reduce"]) #title .cur,
+:where(html[data-motion="reduce"]) #title.leaving,
+:where(html[data-motion="reduce"]) #title.leaving .picked,
+:where(html[data-motion="reduce"]) #title .keyart .light,
+:where(html[data-motion="reduce"]) #title .keyart .cloud { animation: none; }
+:where(html[data-motion="reduce"]) .role-draw .big-card,
+:where(html[data-motion="reduce"]) .role-draw.revealed .big-card,
+:where(html[data-motion="reduce"]) .role-draw .face.back,
+:where(html[data-motion="reduce"]) .role-draw.revealed .rays::before,
+:where(html[data-motion="reduce"]) .role-draw.revealed .flash,
+:where(html[data-motion="reduce"]) .role-draw.revealed .gcard.front::after { animation: none; }
+:where(html[data-motion="reduce"]) .role-draw .inner { transition: none; }
+:where(html[data-motion="reduce"]) #rebut .opt,
+:where(html[data-motion="reduce"]) #rebut .back,
+:where(html[data-motion="reduce"]) #emblem.got { animation: none; }
+:where(html[data-motion="reduce"]) .role-draw.revealed .rays { animation: none; opacity: .6; }
+:where(html[data-motion="reduce"]) #opening > .more { animation: none; }

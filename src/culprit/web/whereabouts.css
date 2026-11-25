@@ -1,0 +1,66 @@
+/* The notebook's timetable and the people and things on its map (whereabouts.js). */
+
+/* The timetable: the heads' column as wide as its widest head, then the slots in view sharing the rest. The time
+   row and the rows list lay their cells on the table's columns (subgrid), so the rows list can be turned in pages
+   (pages.js) under a time row that stays. */
+#dossier .times { flex: 1; min-height: 0; display: grid; grid-template-columns: max-content repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: auto minmax(0, auto) auto auto; align-content: start; }
+#dossier .times .head, #dossier .times .rows { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+#dossier .times .rows { min-height: 0; align-content: start; }
+#dossier .times .pages { grid-column: 1 / -1; }
+#dossier .times .head { padding-bottom: calc(var(--dot) * 4); }
+#dossier .times .head .when { margin: 0 calc(var(--dot) * 2); padding: 0 calc(var(--dot) * 2); line-height: var(--lh); white-space: nowrap; }
+/* A slot the case names: the name on top, its clock time small beneath (hud.js slotHtml). */
+#dossier .when .slot-name, #dossier .when .slot-time { display: block; text-align: center; }
+#dossier .when .slot-time { font-size: .75em; line-height: 1.2; opacity: .75; }
+
+/* A row: the person's chip or the thing's icon and name, then a cell per slot, ruled off like the notebook's lists. */
+#dossier .times .who, #dossier .times .cell { border-bottom: var(--dot) solid #3a2230; }
+#dossier .times .who { display: flex; align-items: center; gap: calc(var(--dot) * 4); padding: calc(var(--dot) * 2) calc(var(--dot) * 4) calc(var(--dot) * 2) 0; }
+#dossier .times .who.thing b { font-weight: normal; color: #eab866; word-break: keep-all; max-width: 5em; }
+/* Held upright the slots need the width: a thing goes by its name alone. */
+@media (orientation: portrait) { #dossier .times .who.thing .art { display: none; } }
+#dossier .times .cell { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--dot) * 2);
+  padding: calc(var(--dot) * 2) calc(var(--dot) * 3); border-left: var(--dot) solid #3a2230; }
+/* Who said it goes beside the room, or under it where the cell is too narrow for both. */
+#dossier .times .mark { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--dot) * 2) calc(var(--dot) * 3); line-height: 18px;
+  word-break: keep-all; }
+#dossier .times .where { min-width: 0; display: flex; align-items: center; gap: calc(var(--dot) * 3); }
+#dossier .times .room { min-width: 0; }
+#dossier .times .mark.not .room { color: var(--ink-dim); text-decoration: line-through var(--bad) var(--dot); }
+#dossier .times .mark.not .floor { opacity: .45; }
+/* Not in that person's hands: the holder's chip dimmed and struck through. */
+#dossier .times .mark.not .chip { opacity: .6; }
+#dossier .times .mark.not .chip::after { content: ""; position: absolute; left: calc(var(--dot) * -2); right: calc(var(--dot) * -2); top: 50%;
+  height: var(--dot); background: var(--bad); }
+/* The people and the things are kept apart by a rule across the table. */
+#dossier .times .rule { grid-column: 1 / -1; height: calc(var(--dot) * 2); margin: calc(var(--dot) * 3) 0; background: #6b4a2a; }
+
+/* A room's floor tile and a speech bubble with the face of who said it. */
+#dossier .floor { flex: none; display: block; width: calc(var(--dot) * 8); height: calc(var(--dot) * 8); box-shadow: 0 0 0 var(--dot) var(--ol); }
+#dossier .by { position: relative; flex: none; display: grid; padding: var(--dot); margin-bottom: calc(var(--dot) * 3); background: var(--paper);
+  box-shadow: 0 0 0 var(--dot) #3b2128; }
+#dossier .by::after { content: ""; position: absolute; left: 0; top: calc(100% + var(--dot)); width: calc(var(--dot) * 4); height: calc(var(--dot) * 4);
+  background: var(--spr-tail) 0 0 / 100% 100%; image-rendering: pixelated; }
+
+/* The map's slot picker over the board: an arrow each way and the slots' times, the shown one lit. */
+#dossier .when-bar { flex: none; display: flex; align-items: center; justify-content: center; gap: calc(var(--dot) * 4);
+  margin-bottom: calc(var(--dot) * 5); }
+#dossier .when-bar .turn { flex: none; width: calc(var(--dot) * 16); height: calc(var(--dot) * 14); display: grid; place-items: center; }
+#dossier .when-bar .slots { min-width: 0; display: flex; gap: calc(var(--dot) * 4); padding: calc(var(--dot) * 2) calc(var(--dot) * 3) calc(var(--dot) * 4); }
+#dossier .when-bar .when { flex: none; padding: 0 calc(var(--dot) * 3); line-height: var(--lh); white-space: nowrap; }
+#dossier .when.on { --ring: #ffe28a; --fill: var(--good); --hl: #ffe28a; --sd: #b07f22; color: var(--paper-ink); }
+#dossier .map-tab { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* Held sideways on a short screen the board takes the pane's height and the slots stand beside it, two to a row. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #dossier .map-tab { display: grid; grid-template-columns: minmax(0, 1fr) max-content; grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "map bar" "legend bar"; column-gap: calc(var(--dot) * 8); }
+  #dossier .map-tab .map-room { grid-area: map; }
+  #dossier .map-tab .legend { grid-area: legend; }
+  #dossier .map-tab .when-bar { grid-area: bar; display: grid; grid-template-columns: repeat(2, max-content); justify-content: center;
+    align-content: center; justify-items: center; margin: 0; }
+  #dossier .map-tab .when-bar .slots { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(2, max-content); }
+}
+
+/* Who said it, beside a token heaped over a room (board.css .crowd). */
+#dossier .crowd .by { position: absolute; right: calc(var(--dot) * -5); top: calc(var(--dot) * -7); margin: 0; }

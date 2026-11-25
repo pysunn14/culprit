@@ -1,0 +1,15 @@
+/* Line kinds drawn apart from plain talk (talk.js). A thought is said to nobody: no name, a cooler and
+   dimmer colour than the white of what is said aloud; the debate's cut-in lines (debate.js) draw it so
+   too. In a relay the words already said dim so the one just said stands out. */
+:root { --inner: #a9bcd8; }
+
+#panel.inner #speaker { visibility: hidden; }
+#panel.inner #statement, #dialogue.inner .text { color: var(--inner); }
+
+#dialogue .relay.past { color: var(--ink-dim); }
+
+/* A line held under a pick (talk.js holdLine): no arrow asks for a tap, and the words not typed yet keep
+   their room unseen. It lies over the column of chips standing on it (chain.css). */
+#dialogue.held { cursor: default; z-index: 7; }
+#dialogue.held .more { display: none; }
+#dialogue .untyped { visibility: hidden; }

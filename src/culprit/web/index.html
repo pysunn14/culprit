@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- The title is the game's, which the pack decides: app.js fills it and the home-screen name in. -->
+  <title></title>
+  <meta name="apple-mobile-web-app-title" content="">
+  <meta name="theme-color" content="#120a0d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <!-- The stage keeps clear of the notch itself (safe-area insets), so the status bar sits over it. -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/icon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preload" href="/fonts/Galmuri14.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/hud.css">
+  <link rel="stylesheet" href="/board.css">
+  <link rel="stylesheet" href="/dossier.css">
+  <link rel="stylesheet" href="/whereabouts.css">
+  <link rel="stylesheet" href="/opening.css">
+  <link rel="stylesheet" href="/library.css">
+  <link rel="stylesheet" href="/gamebox.css">
+  <link rel="stylesheet" href="/cards.css">
+  <link rel="stylesheet" href="/chain.css">
+  <link rel="stylesheet" href="/talk.css">
+  <link rel="stylesheet" href="/aid.css">
+  <link rel="stylesheet" href="/log.css">
+  <link rel="stylesheet" href="/shatter.css">
+</head>
+<body>
+  <div id="stage">
+    <div class="bg">
+      <span class="glass g1"></span><span class="glass g2"></span><span class="glass g3"></span><span class="rail"></span>
+      <div id="scene-bg" aria-hidden="true"></div>
+    </div>
+    <div id="portrait"></div>
+    <div id="line-cue" class="px" hidden></div>
+
+    <button id="emblem" class="px" title="수사 수첩 (D)" aria-label="수사 수첩"><span data-spr="book"></span><span class="badge" hidden></span><kbd class="keycap">D</kbd></button>
+    <button id="mute" class="px" title="설정 (M)" aria-label="설정" aria-controls="settings" aria-expanded="false"><span class="on" data-spr="speaker"></span><span class="off" data-spr="speakerOff"></span><kbd class="keycap">M</kbd></button>
+    <div id="settings" class="px" hidden>
+      <span class="label">음량</span>
+      <div class="sound">
+        <button class="px mute-switch" title="음소거" aria-label="음소거" aria-pressed="false"><span class="on" data-spr="speaker"></span><span class="off" data-spr="speakerOff"></span></button>
+        <div class="vol" role="slider" aria-label="음량" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"></div>
+      </div>
+      <span class="label">연출</span>
+      <div class="motion"><button class="px" data-choice="full" aria-pressed="false">켜기</button><button class="px" data-choice="reduce" aria-pressed="false">끄기</button></div>
+      <span class="label">인물 그림</span>
+      <div class="portrait-row">
+        <button id="portrait-toggle" class="px" title="캐릭터 그림 숨기기 (P)" aria-label="캐릭터 그림 숨기기" aria-pressed="false"><span class="on" data-spr="figure"></span><span class="off" data-spr="figureOff"></span><span class="state-text">표시</span></button>
+      </div>
+    </div>
+    <button id="log-toggle" class="px" title="대화 기록 (L)" aria-label="대화 기록" aria-controls="log" aria-expanded="false"><span data-spr="talk"></span><kbd class="keycap">L</kbd></button>
+    <button id="skip" class="px" title="건너뛰기 (S)" aria-label="건너뛰기" hidden><span data-spr="skip"></span><kbd class="keycap">S</kbd></button>
+    <button id="auto" class="px" title="자동 넘김 (A)" aria-label="자동 넘김" aria-pressed="false" hidden><span class="off" data-spr="auto"></span><span class="on" data-spr="autoOn"></span><kbd class="keycap">A</kbd></button>
+
+    <div id="timer" class="px"><span data-spr="hourglass"></span><span id="clock"><b></b><small></small></span><span class="state-tag" hidden>대기</span></div>
+    <div id="suspects" aria-label="용의선상"></div>
+    <div id="track" class="px"></div>
+    <div id="banner" class="px" hidden></div>
+
+    <div id="panel" hidden>
+      <div id="speaker" class="px" hidden></div>
+      <div id="statement"></div>
+      <div id="pace-bar" aria-hidden="true" hidden><i></i></div>
+      <div id="pager"></div>
+    </div>
+    <div id="choices" hidden><div class="chainbar" hidden><div class="steps" hidden></div><div class="asks"></div></div><p class="head" hidden></p><div class="list"></div></div>
+
+    <div id="aid" hidden></div>
+    <div id="dialogue" class="px" hidden><div class="tag"><span class="px face"></span><div class="px name"></div></div><div class="text"></div><span class="more" data-spr="more"></span></div>
+
+    <div id="rebut" hidden>
+      <div class="col">
+        <div class="said"><span class="px who"></span><p></p></div>
+        <div class="list"></div>
+        <div class="foot"><div class="steps" hidden></div><div class="row"><div class="asks"></div><button class="px red back"><span data-spr="left"></span><span>돌아가기</span></button></div></div>
+      </div>
+    </div>
+
+    <div id="bubble" class="px paper" hidden>
+      <div class="px red tag"></div>
+      <div class="body"></div>
+      <div class="actions"><button class="px red go">지적한다</button><button class="px back">돌아가기</button></div>
+    </div>
+
+    <div id="scene-curtain" aria-hidden="true"></div>
+    <div id="flash" hidden></div>
+    <div id="shatter" aria-hidden="true" hidden></div>
+
+    <div id="sheet" hidden>
+      <div class="px card"><h2></h2><div class="list"></div><span class="more" data-spr="more"></span></div>
+    </div>
+
+    <div id="chronicle-recap" role="dialog" aria-modal="true" aria-labelledby="chronicle-recap-title" aria-describedby="chronicle-recap-intro" hidden>
+      <div class="px card">
+        <h2 id="chronicle-recap-title">사건기록부 정리</h2>
+        <p class="sub" id="chronicle-recap-intro">재판에 들어가기 전에 지금까지 확인된 시간대별 사건을 정리했어요.</p>
+        <div class="list"></div>
+        <div class="actions"><button type="button" class="px gold go">재판으로</button></div>
+      </div>
+    </div>
+
+    <aside id="dossier" class="px" hidden>
+      <nav><button data-tab="evidence" class="px on">도감</button><button data-tab="times" class="px">시간표</button><button data-tab="map" class="px">지도</button><button data-tab="cast" class="px">인물</button><button data-tab="findings" class="px">밝혀진 것</button><button class="px red close">닫기</button></nav>
+      <div class="pane"></div>
+    </aside>
+
+    <div id="boot-notice" role="dialog" aria-modal="true" aria-label="안내" hidden>
+      <div class="px card">
+        <div class="eyebrow">안내</div>
+        <span class="title-divider" aria-hidden="true"></span>
+        <ul class="notice-list"></ul>
+        <p class="hint">화면을 누르거나 잠시 기다리면 타이틀로 이동합니다</p>
+      </div>
+    </div>
+
+    <div id="title" hidden>
+      <div class="keyart" aria-hidden="true" hidden></div>
+      <h1 class="logo"></h1>
+      <div class="title-dock">
+        <nav class="menu">
+          <button class="continue" hidden><span class="cur" data-spr="right"></span>이어하기</button>
+          <button class="start"><span class="cur" data-spr="right"></span>새 게임</button>
+          <button class="px chapters" hidden><span class="cur" data-spr="right"></span>공식 챕터</button>
+          <button class="px custom" hidden><span class="cur" data-spr="right"></span>커스텀 스토리</button>
+        </nav>
+      </div>
+      <div class="ask" hidden>
+        <div class="px paper card">
+          <p>진행 중인 게임은 지워집니다.<br>새로 시작할까요?</p>
+          <div class="actions"><button class="px red go">새 게임</button><button class="px back">돌아가기</button></div>
+        </div>
+      </div>
+    </div>
+
+    <section id="library" aria-labelledby="library-heading" hidden>
+      <div class="library-desk">
+        <header>
+          <button type="button" class="px library-back"><span data-spr="left"></span>타이틀로</button>
+          <h1 id="library-heading" tabindex="-1"></h1>
+        </header>
+        <button type="button" class="px gold library-import" hidden>사건 파일 불러오기</button>
+        <input type="file" accept=".json,application/json" hidden>
+        <p class="px library-feedback" role="status" hidden></p>
+        <ul class="library-cases"></ul>
+      </div>
+    </section>
+
+    <div id="investigation" hidden>
+      <div class="table">
+        <div class="seats a"></div>
+        <div class="px board-frame"><div class="board-wrap"></div></div>
+        <div class="seats b"></div>
+        <div class="piece" aria-hidden="true"></div>
+      </div>
+      <button class="px skip" hidden>건너뛰기</button>
+      <button class="px red go" hidden>재판 시작</button>
+    </div>
+
+    <div id="opening" hidden><div class="gamebox"></div><div class="stage"></div><span class="more" data-spr="more"></span></div>
+
+    <div id="overlay" hidden><div class="gamebox" hidden></div><div class="px card"></div></div>
+
+    <div id="log" hidden>
+      <div class="col"><header><h2>대화 기록</h2><button class="px red close">닫기</button></header><div class="list"></div></div>
+    </div>
+  </div>
+  <script src="/pixel.js"></script>
+  <script src="/cardart.js"></script>
+  <script src="/cards.js"></script>
+  <script src="/pages.js"></script>
+  <script src="/board.js"></script>
+  <script src="/walk.js"></script>
+  <script src="/hud.js"></script>
+  <script src="/skip.js"></script>
+  <script src="/auto.js"></script>
+  <script src="/title.js"></script>
+  <script src="/gamebox.js"></script>
+  <script src="/opening.js"></script>
+  <script src="/dossier.js"></script>
+  <script src="/whereabouts.js"></script>
+  <script src="/music.js"></script>
+  <script src="/investigation.js"></script>
+  <script src="/debate.js"></script>
+  <script src="/chain.js"></script>
+  <script src="/ask.js"></script>
+  <script src="/aid.js"></script>
+  <script src="/talk.js"></script>
+  <script src="/log.js"></script>
+  <script src="/shatter.js"></script>
+  <script src="/story.js"></script>
+  <script src="/library.js"></script>
+  <script src="/app.js"></script>
+  <script src="/keys.js"></script>
+</body>
+</html>

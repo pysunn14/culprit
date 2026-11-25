@@ -1,0 +1,501 @@
+{
+  "title": "저택",
+  "frame": "등장인물들이 테이블에 둘러앉아 추리 보드게임을 한 판 하고 있다. 사건은 보드게임 속 시나리오이며, 각자 받은 역할 카드대로 연기한다.",
+  "people": [
+    {
+      "id": "p1",
+      "role": "cast"
+    },
+    {
+      "id": "p2",
+      "role": "cast"
+    },
+    {
+      "id": "p3",
+      "role": "cast"
+    },
+    {
+      "id": "p4",
+      "role": "cast"
+    },
+    {
+      "id": "p5",
+      "role": "cast"
+    },
+    {
+      "id": "n1",
+      "role": "background"
+    }
+  ],
+  "items": [
+    {
+      "id": "cellar_key",
+      "name": "저장고 열쇠",
+      "kind": "key",
+      "category": "key",
+      "shows": []
+    },
+    {
+      "id": "music_box",
+      "name": "온실 오르골",
+      "kind": "clue",
+      "category": "clockwork",
+      "shows": [
+        "state"
+      ],
+      "lasts": 4,
+      "started": "태엽을 감으면",
+      "running": "울린다",
+      "once": "오늘 밤 태엽을 감은 것은 한 번뿐이다."
+    },
+    {
+      "id": "cookie_tray",
+      "name": "쿠키 트레이",
+      "kind": "clue",
+      "category": "tableware",
+      "shows": [],
+      "lasts": 2,
+      "started": "오븐에 넣으면",
+      "running": "구워진다",
+      "once": "오늘 밤 오븐은 한 번만 썼다."
+    },
+    {
+      "id": "hall_clock",
+      "name": "연회장 괘종시계",
+      "kind": "clue",
+      "category": "clockwork",
+      "shows": [
+        "state"
+      ],
+      "sound": true
+    },
+    {
+      "id": "shears",
+      "name": "전정가위",
+      "kind": "clue",
+      "category": "blade",
+      "shows": [
+        "presence"
+      ]
+    },
+    {
+      "id": "kitchen_knife",
+      "name": "식칼",
+      "kind": "clue",
+      "category": "blade",
+      "shows": []
+    },
+    {
+      "id": "letter_opener",
+      "name": "편지칼",
+      "kind": "clue",
+      "category": "blade",
+      "shows": []
+    },
+    {
+      "id": "poker",
+      "name": "부지깽이",
+      "kind": "clue",
+      "category": "blunt",
+      "shows": []
+    },
+    {
+      "id": "group_photo",
+      "name": "온실 사진",
+      "kind": "clue",
+      "category": "photo",
+      "shows": [
+        "state",
+        "presence"
+      ]
+    },
+    {
+      "id": "vent_photo",
+      "name": "환풍구 사진",
+      "kind": "clue",
+      "category": "photo",
+      "shows": [
+        "state"
+      ]
+    },
+    {
+      "id": "study_floor",
+      "name": "서재 바닥 사진",
+      "kind": "clue",
+      "category": "photo",
+      "shows": [
+        "state"
+      ]
+    },
+    {
+      "id": "greenhouse_floor",
+      "name": "온실 바닥 사진",
+      "kind": "clue",
+      "category": "photo",
+      "shows": [
+        "state"
+      ]
+    },
+    {
+      "id": "body_note",
+      "name": "검시 메모",
+      "kind": "clue",
+      "category": "document",
+      "shows": [
+        "state"
+      ]
+    },
+    {
+      "id": "fridge_memo",
+      "name": "냉장고 메모",
+      "kind": "clue",
+      "category": "document",
+      "shows": [
+        "state"
+      ]
+    },
+    {
+      "id": "knife_note",
+      "name": "칼꽂이 대여 메모",
+      "kind": "clue",
+      "category": "document",
+      "shows": [
+        "presence"
+      ]
+    },
+    {
+      "id": "umbrella_photo",
+      "name": "우산꽂이 사진",
+      "kind": "clue",
+      "category": "photo",
+      "shows": [
+        "presence"
+      ]
+    },
+    {
+      "id": "boots",
+      "name": "진흙 장화",
+      "kind": "clue",
+      "category": "clothing",
+      "shows": [
+        "trace"
+      ]
+    },
+    {
+      "id": "transcript",
+      "name": "토론 기록",
+      "kind": "clue",
+      "category": "document",
+      "shows": [
+        "record"
+      ]
+    }
+  ],
+  "slots": [
+    {
+      "id": "s1",
+      "label": "20:00"
+    },
+    {
+      "id": "s2",
+      "label": "20:15"
+    },
+    {
+      "id": "s3",
+      "label": "20:30"
+    },
+    {
+      "id": "s4",
+      "label": "20:45"
+    },
+    {
+      "id": "s5",
+      "label": "21:00"
+    },
+    {
+      "id": "s6",
+      "label": "21:15"
+    },
+    {
+      "id": "s7",
+      "label": "21:30"
+    }
+  ],
+  "rules": {
+    "latch": "common",
+    "trace": "knowledge",
+    "sound": "knowledge",
+    "one_place": "common",
+    "sight": "common",
+    "item_one_place": "common",
+    "single_holder": "common",
+    "held": "common",
+    "carry": "common",
+    "dust": "common",
+    "pool": "common",
+    "wound": "common",
+    "arms": "common",
+    "fall": "common",
+    "witness": "common",
+    "suicide": "common",
+    "accident": "common",
+    "ride": "common",
+    "stain": "common",
+    "cover": "common",
+    "sign": "common",
+    "order": "common",
+    "notice": "common",
+    "voice": "common",
+    "helpless": "common"
+  },
+  "board": {
+    "name": "저택",
+    "width": 34,
+    "height": 22,
+    "start": "entrance",
+    "rooms": [
+      {
+        "id": "garden",
+        "name": "정원",
+        "kind": "outdoor",
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 16,
+        "trace": "젖은 흙"
+      },
+      {
+        "id": "greenhouse",
+        "name": "온실",
+        "kind": "room",
+        "x": 6,
+        "y": 0,
+        "w": 9,
+        "h": 6,
+        "trace": "꽃가루"
+      },
+      {
+        "id": "music_room",
+        "name": "음악실",
+        "kind": "room",
+        "x": 15,
+        "y": 0,
+        "w": 10,
+        "h": 6,
+        "trace": ""
+      },
+      {
+        "id": "study",
+        "name": "서재",
+        "kind": "room",
+        "x": 25,
+        "y": 0,
+        "w": 9,
+        "h": 6,
+        "trace": "잉크 얼룩"
+      },
+      {
+        "id": "gallery",
+        "name": "초상화 회랑",
+        "kind": "corridor",
+        "x": 6,
+        "y": 6,
+        "w": 28,
+        "h": 3,
+        "trace": ""
+      },
+      {
+        "id": "kitchen",
+        "name": "주방",
+        "kind": "room",
+        "x": 6,
+        "y": 9,
+        "w": 8,
+        "h": 4,
+        "trace": "밀가루"
+      },
+      {
+        "id": "pantry",
+        "name": "식료품 창고",
+        "kind": "room",
+        "x": 6,
+        "y": 13,
+        "w": 8,
+        "h": 3,
+        "trace": ""
+      },
+      {
+        "id": "hall",
+        "name": "대연회장",
+        "kind": "room",
+        "x": 14,
+        "y": 9,
+        "w": 11,
+        "h": 7,
+        "trace": ""
+      },
+      {
+        "id": "parlor",
+        "name": "응접실",
+        "kind": "room",
+        "x": 25,
+        "y": 9,
+        "w": 9,
+        "h": 7,
+        "trace": ""
+      },
+      {
+        "id": "entrance",
+        "name": "현관 홀",
+        "kind": "room",
+        "x": 17,
+        "y": 16,
+        "w": 5,
+        "h": 4,
+        "trace": ""
+      },
+      {
+        "id": "cellar",
+        "name": "와인 저장고",
+        "kind": "underground",
+        "x": 6,
+        "y": 17,
+        "w": 8,
+        "h": 4,
+        "trace": "곰팡이 냄새"
+      }
+    ],
+    "openings": [
+      {
+        "id": "o1",
+        "kind": "door",
+        "rooms": [
+          "greenhouse",
+          "gallery"
+        ],
+        "key": "",
+        "pos": 0.5
+      },
+      {
+        "id": "o2",
+        "kind": "door",
+        "rooms": [
+          "music_room",
+          "gallery"
+        ],
+        "key": "",
+        "pos": 0.5
+      },
+      {
+        "id": "o3",
+        "kind": "door",
+        "rooms": [
+          "study",
+          "gallery"
+        ],
+        "key": "",
+        "pos": 0.5
+      },
+      {
+        "id": "o4",
+        "kind": "door",
+        "rooms": [
+          "kitchen",
+          "gallery"
+        ],
+        "key": "",
+        "pos": 0.5
+      },
+      {
+        "id": "o5",
+        "kind": "door",
+        "rooms": [
+          "hall",
+          "gallery"
+        ],
+        "key": "",
+        "pos": 0.5
+      },
+      {
+        "id": "o6",
+        "kind": "door",
+        "rooms": [
+          "parlor",
+          "gallery"
+        ],
+        "key": "",
+        "pos": 0.5
+      },
+      {
+        "id": "o7",
+        "kind": "door",
+        "rooms": [
+          "kitchen",
+          "pantry"
+        ],
+        "key": "",
+        "pos": 0.5
+      },
+      {
+        "id": "o8",
+        "kind": "door",
+        "rooms": [
+          "kitchen",
+          "garden"
+        ],
+        "key": "",
+        "pos": 0.5
+      },
+      {
+        "id": "o9",
+        "kind": "door",
+        "rooms": [
+          "hall",
+          "entrance"
+        ],
+        "key": "",
+        "pos": 0.5
+      },
+      {
+        "id": "o10",
+        "kind": "window",
+        "rooms": [
+          "greenhouse",
+          "garden"
+        ],
+        "key": "",
+        "pos": 0.5
+      },
+      {
+        "id": "o11",
+        "kind": "window",
+        "rooms": [
+          "gallery",
+          "garden"
+        ],
+        "key": "",
+        "pos": 0.5
+      },
+      {
+        "id": "o12",
+        "kind": "vent",
+        "rooms": [
+          "study",
+          "music_room"
+        ],
+        "key": "",
+        "pos": 0.5
+      },
+      {
+        "id": "o13",
+        "kind": "stairs",
+        "rooms": [
+          "pantry",
+          "cellar"
+        ],
+        "key": "cellar_key",
+        "pos": 0.5
+      }
+    ]
+  }
+}

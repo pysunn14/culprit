@@ -1,0 +1,120 @@
+/* The dot board (board.js) and the investigation laid on it. */
+.dotboard { position: relative; width: 100%; container-type: inline-size; }
+.dotboard svg { display: block; width: 100%; height: 100%; }
+.dotboard .room-name { position: absolute; padding: 1px; color: #fff3dc; text-shadow: var(--outline); line-height: 18px;
+  word-break: keep-all; pointer-events: none; }
+.dotboard .room-name.crime { color: #ffb3bd; }
+@container (max-width: 520px) {
+  .dotboard .room-name { font-size: 12px; line-height: 14px; }
+}
+@container (max-width: 420px) {
+  .dotboard .room-name { font-size: 10px; line-height: 12px; padding: 0; }
+}
+
+/* Tokens heaped over a room (board.js crowdHtml; seatCrowds keeps the heap off the room's name). The heap's --dot suits
+   the board's squares (fitBoardDot). */
+.on-board { position: relative; }
+.crowd { position: absolute; display: flex; flex-wrap: wrap; align-content: center; justify-content: center;
+  gap: calc(var(--dot) * 3); padding: calc(var(--dot) * 3); pointer-events: none; }
+.crowd .token { position: relative; display: block; }
+.crowd .thing { display: grid; place-items: center; padding: var(--dot); }
+
+.op-board, #investigation .board-frame, #dossier .map {
+  --fill: #1a1116; --ring: #d4a457; --hl: #8c6334; --sd: #0e080b;
+  background-image:
+    linear-gradient(#d4a457, #d4a457), linear-gradient(#d4a457, #d4a457),
+    linear-gradient(#d4a457, #d4a457), linear-gradient(#d4a457, #d4a457);
+  background-size: calc(var(--dot) * 3) calc(var(--dot) * 3);
+  background-position: 0 0, 100% 0, 0 100%, 100% 100%;
+  background-repeat: no-repeat;
+}
+.op-board .dotboard, #investigation .board-frame .dotboard, #dossier .map .dotboard {
+  box-shadow: 0 0 0 var(--dot) #6e4b2b;
+}
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; color: var(--ink-dim); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.lg { display: inline-block; width: calc(var(--dot) * 8); height: calc(var(--dot) * 3); background: #e6b85c; }
+.lg.locked { background: linear-gradient(90deg, #e6b85c 37.5%, #e2364f 37.5% 62.5%, #e6b85c 62.5%); }
+.lg.window { background: #7db8de; box-shadow: inset 0 var(--dot) 0 #eef8ff; }
+.lg.vent { width: calc(var(--dot) * 3); background: #a59b90; }
+.lg.crime { height: calc(var(--dot) * 6); background: none; outline: var(--dot) dashed var(--bad); outline-offset: calc(var(--dot) * -1); }
+
+/* ---- investigation: the board on a soft wooden table, seats at its edges ---- */
+#stage.investigating #suspects, #stage.investigating #track, #stage.investigating #banner,
+#stage.investigating #panel, #stage.investigating #choices { visibility: hidden; }
+/* Whoever talks over the cards a pile turns up stands at the table as in the opening (opening.css at-table). */
+#stage.investigating:not(.at-table, .story-scene) #portrait { visibility: hidden; }
+#investigation { position: absolute; inset: 0; z-index: 6; overflow: hidden; }
+#investigation::before { content: ""; position: absolute; inset: -30px; filter: blur(7px);
+  background: radial-gradient(70% 80% at 50% 45%, rgba(255, 196, 120, .22), transparent 70%),
+    repeating-linear-gradient(90deg, #3e2617 0 74px, #2a170c 74px 77px, #47301e 77px 160px, #2a170c 160px 163px); }
+#investigation::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 46%, transparent 42%, rgba(0, 0, 0, .72)); }
+
+#investigation .table { position: absolute; z-index: 1; inset: calc(14px + var(--safe-t)) calc(14px + var(--safe-r)) calc(14px + var(--safe-b)) calc(14px + var(--safe-l));
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+#investigation .board-frame { padding: calc(var(--dot) * 3); }
+/* As wide as fits between the timer columns and under the HUD, keeping the board's shape. */
+#investigation .board-wrap { position: relative; aspect-ratio: var(--board-aspect);
+  width: min(calc(100vw - 2 * (var(--timer-w, 190px) + 28px)), calc((100dvh - 64px - var(--safe-t) - var(--safe-b)) * var(--board-aspect))); }
+#investigation .spot { position: absolute; display: flex; gap: calc(var(--dot) * 2); translate: -50% -50%; }
+
+/* Seats: a person's chip and the pile in front of them, down both sides of the board. */
+#investigation .seats { align-self: stretch; display: flex; flex-direction: column; justify-content: center;
+  gap: calc(var(--dot) * 10); padding-top: calc(var(--dot) * 34); }
+#investigation .seats.a { justify-self: start; }
+#investigation .seats.b { justify-self: end; align-items: flex-end; }
+#investigation .seat { display: flex; align-items: center; gap: calc(var(--dot) * 6); }
+#investigation .seats.b .seat { flex-direction: row-reverse; }
+#investigation .seat.off-board { max-width: 112px; overflow-wrap: anywhere; }
+#investigation .seat.off-board .pile { flex: none; }
+@media (orientation: landscape) {
+  #investigation.has-off-board .table { --timer-w: 112px; }
+}
+
+/* A pile: one face-down card, the same for every pile until it is turned; a turned pile shows its
+   top card's art, or an empty slot. */
+.pile { position: relative; display: block; width: calc(var(--dot) * 16); height: calc(var(--dot) * 18); }
+.pile::before { content: ""; position: absolute; inset: -8px; } /* a fingertip is bigger than a card on the board */
+.pile .card { position: absolute; left: 0; top: calc(var(--dot) * 2); }
+.pile:not(.flipped) .card { left: calc(var(--dot) * 2); top: 0; }
+/* A picture a pack prints on its card backs (investigation.js): it takes the card icon's place at the
+   icon's own size (style.css .spr at the card sprite's 12x16 dots), cropped to the card's shape. */
+.pile .card .picture { display: block; width: calc(12 * var(--dot)); height: calc(16 * var(--dot)); object-fit: cover; image-rendering: pixelated; }
+.pile:not(.flipped, .locked) .card { animation: glint 1.2s steps(2) infinite; }
+.pile.locked { opacity: .5; cursor: default; }
+@keyframes glint { 50% { filter: drop-shadow(var(--dot) 0 0 #ffe28a) drop-shadow(calc(var(--dot) * -1) 0 0 #ffe28a)
+  drop-shadow(0 var(--dot) 0 #ffe28a) drop-shadow(0 calc(var(--dot) * -1) 0 #ffe28a); } }
+/* The keyboard cursor's pile shines steadily instead of glinting. */
+.pile.kb .card { animation: none; filter: drop-shadow(var(--dot) 0 0 #ffe28a) drop-shadow(calc(var(--dot) * -1) 0 0 #ffe28a)
+  drop-shadow(0 var(--dot) 0 #ffe28a) drop-shadow(0 calc(var(--dot) * -1) 0 #ffe28a); }
+.pile.flipped { cursor: default; }
+.pile.flipped .card { opacity: .5; }
+.pile .up { --hl: transparent; position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: var(--dot); }
+
+#investigation .piece { position: absolute; z-index: 3; pointer-events: none; }
+#investigation .piece .spr { animation: bob .8s steps(2) infinite; }
+
+#investigation .go { position: absolute; z-index: 4; left: 50%; bottom: calc(20px + var(--safe-b)); translate: -50% 0;
+  padding: calc(var(--dot) * 3) calc(var(--dot) * 12); font-size: var(--fs-big); line-height: var(--lh-big);
+  animation: rise .3s steps(3); }
+/* Skipping sits in the bottom corner, clear of the board and the seats, until every pile is turned. */
+#investigation .skip { position: absolute; z-index: 4; right: calc(14px + var(--safe-r)); bottom: calc(14px + var(--safe-b));
+  padding: calc(var(--dot) * 2) calc(var(--dot) * 6); }
+/* A pile the skip could not turn. */
+.pile.failed { animation: shake .4s steps(4) 2; }
+
+@media (orientation: portrait) {
+  #investigation .table { top: calc(var(--dot) * 35 + var(--safe-t)); grid-template-columns: 1fr; grid-template-rows: auto auto auto;
+    align-content: center; justify-items: center; gap: calc(var(--dot) * 12); }
+  #investigation .seats, #investigation .seats.b { flex-direction: row; flex-wrap: wrap; justify-content: center; align-self: auto;
+    justify-self: center; padding-top: 0; gap: calc(var(--dot) * 8) calc(var(--dot) * 10); }
+  #investigation .seats.b .seat { flex-direction: row; }
+  #investigation .board-wrap { width: min(calc(100vw - 28px - var(--dot) * 8), calc((100dvh - 360px) * var(--board-aspect))); }
+  #investigation .go { bottom: calc(16px + var(--safe-b)); }
+}
+
+:where(html[data-motion="reduce"]) .pile:not(.flipped) .card,
+:where(html[data-motion="reduce"]) #investigation .piece .spr,
+:where(html[data-motion="reduce"]) #investigation .go { animation: none; }

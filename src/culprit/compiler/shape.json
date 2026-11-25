@@ -1,0 +1,48 @@
+{
+  "v2": {
+    "line_bounds": {"도입과 갈등": [8, 12], "증거 확인": [6, 10]},
+    "evidence_per_section": [3, 5],
+    "evidence_min_comprehension_roles": 0,
+    "min_speaker_share": 0
+  },
+  "_note": "실험용 임시값이다. 장면을 읽어 보고 조정할 수 있다.",
+  "pack": null,
+  "intro_slots": ["도입과 갈등", "준비와 이동", "직전 신호", "발견과 정적", "증거 확인"],
+  "stakes_kind": "도입과 갈등",
+  "evidence_kind": "증거 확인",
+  "parts_by_kind": {
+    "발견과 정적": [
+      {"name": "접근", "lines": [3, 5], "allow_new_facts": true},
+      {"name": "발견과 충격", "lines": [6, 12], "allow_new_facts": false},
+      {"name": "첫 이상한 점", "lines": [4, 8], "allow_new_facts": true}
+    ]
+  },
+  "min_lines_by_kind": {
+    "도입과 갈등": 14,
+    "준비와 이동": 12,
+    "직전 신호": 9,
+    "증거 확인": 11
+  },
+  "max_line_chars": 82,
+  "max_consecutive_facts": 2,
+  "turn_roles": ["anchor", "question", "fact", "meaning", "banter", "handoff"],
+  "evidence_min_comprehension_roles": 3,
+  "evidence_max_banter_lines": 3,
+  "discovery_no_death_lines": 3,
+  "death_words": ["숨진", "숨졌", "숨지", "죽었", "죽은", "돌아가셨", "돌아가신", "시신", "시체", "살해"],
+  "cards_per_evidence_scene": [1, 1],
+  "facts_per_scene": [1, 1],
+  "max_consecutive_lines": 3,
+  "detective_thoughts_per_scene": [0, 2],
+  "table_greeting_patterns": [
+    "(?:^|[.!?~])\\s*(?:안녕(?:하세요|하십니까)?|어서\\s*(?:오세요|와요|와)|반가워요|만나서\\s*반가워요)(?=$|[\\s.!?,~])",
+    "(?:^|[.!?~])\\s*(?:다들\\s+|여러분[,.]?\\s+)?잘\\s*부탁(?:해요|해|드려요|드립니다|합니다)(?=$|[.!?~])"
+  ],
+  "table_self_intro_patterns": ["(?<![가-힣])(?:제|내)\\s*이름은\\s*"],
+  "native_guest_numbers": [
+    [], ["한", "하나"], ["두", "둘"], ["세", "셋"], ["네", "넷"], ["다섯"],
+    ["여섯"], ["일곱"], ["여덟"], ["아홉"], ["열"]
+  ],
+  "meta_words": ["말판", "보드", "주사위", "시나리오 카드", "카드를 뽑", "말을 옮"],
+  "min_speaker_share": 0.1
+}

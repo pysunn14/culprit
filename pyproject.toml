@@ -1,0 +1,28 @@
+[project]
+name = "culprit"
+version = "0.1.0"
+description = "Counterexample-Guided LLM Synthesis for Verifiably Fair Mystery Trials"
+license = "MIT"
+requires-python = ">=3.14"
+dependencies = ["clingo>=5.8", "pydantic>=2.14"]
+
+[project.scripts]
+culprit = "culprit.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=9", "pytest-xdist>=3.8.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/culprit"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"content/sample" = "culprit/content/sample"
+"content/manor" = "culprit/content/manor"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-n", "4", "--dist", "load", "--maxschedchunk", "1"]
