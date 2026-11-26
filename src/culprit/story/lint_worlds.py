@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import clingo
 from clingo import ast
 
 from .judge import is_consistent as _satisfiable
-from .lint_input import LintError, _FactSpec
+from .lint_input import LintError, _CardSpec, _FactSpec, _RuleSpec, _SceneSpec
+from .lint_input import _classify_asp_statements
+from .lint_proofs import _visible_context, _visible_facts
 
 
 _FactPath = tuple[_FactSpec, ...]
 _ContractionCheck = tuple[_FactPath, _FactPath]
 _SweepCheck = tuple[_FactPath, set[str], tuple[str, ...]]
+_CheckmateErrors = tuple[LintError | None, LintError | None]
+_VisibleCheckmateCheck = tuple[_FactPath, tuple[bool, bool]]
 _BULK_SWEEP_SIZE = 3
 
 
@@ -144,6 +150,38 @@ def _contraction_error(
     return None
 
 
+def _perjury_contraction_error(
+    base_rules: list[str],
+    before: list[str],
+    added: list[str],
+    guilty_atom: str,
+    location: str,
+    *,
+    projection: set[_Signature] | None,
+) -> LintError | None:
+    # Escape worlds alone cannot distinguish a guilty-only board from an inconsistent board.
+    if added and not _satisfiable([*base_rules, *before, *added]):
+        return LintError(
+            "E005", location, "탈출 가설 축소 실패(NO_CONTRACTION): 위증 링크 단독 게시가 현재 보드와 모순됩니다.",
+        )
+    return _contraction_error(base_rules, before, added, guilty_atom, location, projection=projection)
+
+
+def _ablation_breaks_contraction(
+    base_rules: list[str],
+    before: list[str],
+    added: list[str],
+    guilty_atom: str,
+    location: str,
+    *,
+    projection: set[_Signature] | None,
+) -> bool:
+    # The ablated board must also satisfy the original check's consistency requirement.
+    return not _satisfiable([*base_rules, *before, *added]) or (
+        _contraction_error(base_rules, before, added, guilty_atom, location, projection=projection) is not None
+    )
+
+
 def _checkmate_error(
     program: list[str], guilty_atom: str, *, with_cards: bool = False,
 ) -> LintError | None:
@@ -159,6 +197,66 @@ def _checkmate_error(
             f"불완전 체크메이트(INCOMPLETE_CHECKMATE): {context}에 범인의 무죄 탈출 모델(U_end)이 남아 있습니다.",
         )
     return None
+
+
+def _visible_checkmate_errors(
+    core: str,
+    open_program: str | list[tuple[str, bool]],
+    rules: list[_RuleSpec],
+    scenes: list[_SceneSpec] | None,
+    held: dict[str, _CardSpec],
+    card_exposes: tuple[tuple[str, tuple[str, ...]], ...],
+    final_round: int,
+    path: _FactPath,
+    guilty_atom: str,
+) -> _CheckmateErrors | None:
+    proven = [fact.asp for fact in path]
+    visible = _visible_facts(final_round, scenes, held, proven, card_exposes, parse=True)
+    if visible is None:
+        return None
+    # Legacy proof replay uses a textual splitter that can group adjacent facts.
+    open_statements = (
+        _classify_asp_statements(open_program, parse=True) if isinstance(open_program, str) else open_program
+    )
+    context = _visible_context(core, open_statements, rules, proven, visible)
+    board_error = _checkmate_error(context.program, guilty_atom)
+    hand_error = _checkmate_error([*context.program, *(card.asp for card in held.values())], guilty_atom, with_cards=True)
+    if board_error is None and hand_error is None:
+        return None, None
+
+    missing = [repr(atom) for atom in dict.fromkeys(context.unseen_open.values())]
+    missing.extend(
+        f"{rules[index].name} requires {atom!r}"
+        for index, unseen in context.unseen_requires.items() for atom in unseen
+    )
+    detail = f" 공개되지 않은 전제: {', '.join(missing)}." if missing else ""
+
+    def visibility_error(error: LintError | None) -> LintError | None:
+        if error is None:
+            return None
+        return LintError(
+            "E003", "debates",
+            f"가시 범위 오류(VISIBILITY_SCOPE): 공개 전제에서 재현 실패. {error.message}{detail}",
+        )
+
+    return visibility_error(board_error), visibility_error(hand_error)
+
+
+def _supports_visible_checkmate(
+    fact: _FactSpec,
+    guilty_atom: str,
+    checks: list[_VisibleCheckmateCheck],
+    replay: Callable[[_FactPath, str], _CheckmateErrors | None],
+) -> bool:
+    for path, passed in checks:
+        if fact not in path:
+            continue
+        # An ablated publication can also remove a rule from the visible program.
+        errors = replay(tuple(entry for entry in path if entry != fact), guilty_atom)
+        assert errors is not None
+        if any(was_valid and error is not None for was_valid, error in zip(passed, errors, strict=True)):
+            return True
+    return False
 
 
 def _supports_world_elimination(
@@ -200,6 +298,6 @@ def _supports_world_elimination(
             return True
 
     return any(
-        _contraction_error(base_rules, omit(path), omit(added), guilty_atom, location, projection=projection) is not None
+        _ablation_breaks_contraction(base_rules, omit(path), omit(added), guilty_atom, location, projection=projection)
         for (path, added), location in contractions.items() if fact in path or fact in added
     )

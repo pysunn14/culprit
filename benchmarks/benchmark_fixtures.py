@@ -436,6 +436,9 @@ def labeled_fixtures() -> list[LabeledFixture]:
     hidden_publication = _joint_refutation()
     hidden_publication["open"] = "secret."
     hidden_publication["rules"]["r_closure"]["asp"] = "closure :- x, y, secret. :- culprit(p2), closure."
+    hidden_final = locked_study()
+    hidden_final["open"] += " secret."
+    hidden_final["rules"]["r_no_acc"]["asp"] = ":- key_trick_proven(study), cause(accident), secret."
     shallow = _joint_refutation()
     del shallow["rules"]["r_hit"]
     shallow["cards"]["record"]["asp"] = "x. :- claim, y."
@@ -445,6 +448,19 @@ def labeled_fixtures() -> list[LabeledFixture]:
     no_contraction["debates"][1]["establishes"].append(":- culprit(p2).")
     missing_question = _perjury()
     del missing_question["debates"][0]["links"][0]["followup"]
+    unsat_perjury = _case(
+        "The Corrected Entry",
+        "1 { culprit(p2); culprit(p3) } 1. recorded.",
+        rules={"r_perjury": _rule(":- culprit(p3), not lied(p2). :- culprit(p2), lied(p2).")},
+        debates=[_debate(
+            _link(
+                "entry", "recorded", wins=True, claim=":- recorded.",
+                publishes=(":- culprit(p2).",),
+                zero_evidence=True, zero_evidence_mode="perjury", followup=_followup("p2"),
+            ),
+            publishes=("lied(p2).",),
+        )],
+    )
     single_agree = _sequence()
     del single_agree["debates"][1]["links"][1]["agree"]
     single_agree["debates"][0]["establishes"] = ["initial."]
@@ -496,8 +512,10 @@ def labeled_fixtures() -> list[LabeledFixture]:
         LabeledFixture("omitted_latch_gap", "E003", omitted_latch_gap, "regression", False, ("E003",)),
         LabeledFixture("double_hidden_premises", "E003", double_hidden, "regression", False, ("E003",)),
         LabeledFixture("hidden_publication_premise", "E003", hidden_publication, "regression", False, ("E003",)),
+        LabeledFixture("hidden_final_checkmate_premise", "E003", hidden_final, "regression", False, ("E003",)),
         LabeledFixture("rule_free_refutation", "E004", shallow, "regression", False, ("E004",)),
         LabeledFixture("no_contraction", "E005", no_contraction, "regression", False, ("E005",)),
+        LabeledFixture("perjury_unsat_link_contraction", "E005", unsat_perjury, "regression", False, ("E005",)),
         LabeledFixture("collected_rescue", "E006", _collected_checkmate_failure(antidote=False),
                        "regression", False, ("E006",)),
         LabeledFixture("unrevealed_antidote", "E006", _collected_checkmate_failure(antidote=True),

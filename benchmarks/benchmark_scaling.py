@@ -44,11 +44,14 @@ def _lint_sites() -> _LintSites:
         "_single_card_refute_errors": "other",
         "_zero_evidence_visibility_errors": "E003",
         "_visibility_errors": "E003",
+        "visible_checkmate": "E003",
         "_action_is_shallow": "E004",
         "_contraction_error": "E005",
+        "_perjury_contraction_error": "E005",
         "_checkmate_error": "E006",
         "_surviving_suspects": "E011",
         "_supports_world_elimination": "E002",
+        "_supports_visible_checkmate": "E002",
         "proof.holds": "E002",
     }
     publication_contexts = {
@@ -411,7 +414,7 @@ def run_rq2(
             "instrumented_runs": _REPETITIONS,
             "p95": "nearest rank",
             "phases": list(_PHASES),
-            "phase_accounting": "outer validator call site; E003 includes visible publication replay; E002 includes all liveness ablations; other includes E000/E001 consistency checks",
+            "phase_accounting": "outer validator call site; E003 includes visible publication and final checkmate replay; E005 includes the link-only consistency guard; E002 includes all liveness ablations; other includes E000/E001 consistency checks",
             "path_identity": "exact per-depth validator tuples of source-located published statements",
             "winning_width": "distinct source-located successor suffixes across all parents at each depth",
             "bound": "sum of cumulative products of winning widths, including the empty root and terminal layer",

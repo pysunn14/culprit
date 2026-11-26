@@ -7,8 +7,8 @@
     "architecture": "arm64",
     "engine_git_head": "5cdae25e165ae796fc27c7c014d2b6e2eaa1faec",
     "engine_source_dirty": true,
-    "engine_source_sha256": "b8e6dcc17669f3dc3dc178cce7cfa7b2757c9d66d0d5c24f021eb6c1bfe584c1",
-    "benchmark_source_sha256": "d79467cf02bacc27ecc25b187aefd8ab458f4c73264ecb67ddbda49a3f93a0a3"
+    "engine_source_sha256": "ebe75b8066bfa6268a849c589c3fb01541f607101350c0d23683fab3546c99e9",
+    "benchmark_source_sha256": "6cacb5b6a803ea7a0e077c4c827b95388590b6bf4a87bbde698aa57cc0a1fd6c"
   },
   "inputs": {
     "pack_metadata_sha256": "1a44f89269a8ed03b960118042e21f9b95037afc71100edab0640d8776b2436e",
@@ -31,7 +31,9 @@
       "v1_family_disabled": [
         "Collected-hand E006 checkmate and collected-hand checkmate liveness",
         "E000 proofs of declared block actions and missing declared winners",
-        "Binding the perjury marker to the resolved speaker ID"
+        "Binding the perjury marker to the resolved speaker ID",
+        "C1 consistency guards for link-only E005 and E002 contraction ablations",
+        "C2 visible final E003 checkmate and its E002 liveness"
       ],
       "solver_input_guard": "All versions keep the current solver-ingestion guard for unsupported publication syntax.",
       "fixture_groups": {
@@ -75,11 +77,12 @@
         ]
       },
       "E003": {
-        "count": 3,
+        "count": 4,
         "cases": [
           "omitted_latch_gap",
           "double_hidden_premises",
-          "hidden_publication_premise"
+          "hidden_publication_premise",
+          "hidden_final_checkmate_premise"
         ]
       },
       "E004": {
@@ -89,9 +92,10 @@
         ]
       },
       "E005": {
-        "count": 1,
+        "count": 2,
         "cases": [
-          "no_contraction"
+          "no_contraction",
+          "perjury_unsat_link_contraction"
         ]
       },
       "E006": {
@@ -150,13 +154,13 @@
     "versions": {
       "V0": {
         "all_labeled": {
-          "cases": 37,
+          "cases": 39,
           "true_positive": 2,
           "true_negative": 9,
           "false_negative": {
-            "numerator": 26,
-            "denominator": 28,
-            "rate": 0.9285714285714286
+            "numerator": 28,
+            "denominator": 30,
+            "rate": 0.9333333333333333
           },
           "false_positive": {
             "numerator": 0,
@@ -165,39 +169,39 @@
           },
           "pass_fail_accuracy": {
             "numerator": 11,
-            "denominator": 37,
-            "rate": 0.2972972972972973
+            "denominator": 39,
+            "rate": 0.28205128205128205
           },
           "primary_error_codes_present": {
             "numerator": 2,
-            "denominator": 28,
-            "rate": 0.07142857142857142
+            "denominator": 30,
+            "rate": 0.06666666666666667
           },
           "exact_error_code_sets": {
             "numerator": 11,
-            "denominator": 37,
-            "rate": 0.2972972972972973
+            "denominator": 39,
+            "rate": 0.28205128205128205
           },
           "exact_negative_error_code_sets": {
             "numerator": 2,
-            "denominator": 28,
-            "rate": 0.07142857142857142
+            "denominator": 30,
+            "rate": 0.06666666666666667
           },
           "W001": {
             "true_positive": 0,
             "false_positive": 0,
             "false_negative": 1,
-            "true_negative": 36
+            "true_negative": 38
           }
         },
         "regression": {
-          "cases": 27,
+          "cases": 29,
           "true_positive": 2,
           "true_negative": 4,
           "false_negative": {
-            "numerator": 21,
-            "denominator": 23,
-            "rate": 0.9130434782608695
+            "numerator": 23,
+            "denominator": 25,
+            "rate": 0.92
           },
           "false_positive": {
             "numerator": 0,
@@ -206,29 +210,29 @@
           },
           "pass_fail_accuracy": {
             "numerator": 6,
-            "denominator": 27,
-            "rate": 0.2222222222222222
+            "denominator": 29,
+            "rate": 0.20689655172413793
           },
           "primary_error_codes_present": {
             "numerator": 2,
-            "denominator": 23,
-            "rate": 0.08695652173913043
+            "denominator": 25,
+            "rate": 0.08
           },
           "exact_error_code_sets": {
             "numerator": 6,
-            "denominator": 27,
-            "rate": 0.2222222222222222
+            "denominator": 29,
+            "rate": 0.20689655172413793
           },
           "exact_negative_error_code_sets": {
             "numerator": 2,
-            "denominator": 23,
-            "rate": 0.08695652173913043
+            "denominator": 25,
+            "rate": 0.08
           },
           "W001": {
             "true_positive": 0,
             "false_positive": 0,
             "false_negative": 1,
-            "true_negative": 26
+            "true_negative": 28
           }
         },
         "evaluation": {
@@ -357,13 +361,13 @@
       },
       "V1": {
         "all_labeled": {
-          "cases": 37,
+          "cases": 39,
           "true_positive": 18,
           "true_negative": 8,
           "false_negative": {
-            "numerator": 10,
-            "denominator": 28,
-            "rate": 0.35714285714285715
+            "numerator": 12,
+            "denominator": 30,
+            "rate": 0.4
           },
           "false_positive": {
             "numerator": 1,
@@ -372,39 +376,39 @@
           },
           "pass_fail_accuracy": {
             "numerator": 26,
-            "denominator": 37,
-            "rate": 0.7027027027027027
+            "denominator": 39,
+            "rate": 0.6666666666666666
           },
           "primary_error_codes_present": {
             "numerator": 18,
-            "denominator": 28,
-            "rate": 0.6428571428571429
+            "denominator": 30,
+            "rate": 0.6
           },
           "exact_error_code_sets": {
             "numerator": 25,
-            "denominator": 37,
-            "rate": 0.6756756756756757
+            "denominator": 39,
+            "rate": 0.6410256410256411
           },
           "exact_negative_error_code_sets": {
             "numerator": 17,
-            "denominator": 28,
-            "rate": 0.6071428571428571
+            "denominator": 30,
+            "rate": 0.5666666666666667
           },
           "W001": {
             "true_positive": 1,
             "false_positive": 0,
             "false_negative": 0,
-            "true_negative": 36
+            "true_negative": 38
           }
         },
         "regression": {
-          "cases": 27,
+          "cases": 29,
           "true_positive": 16,
           "true_negative": 3,
           "false_negative": {
-            "numerator": 7,
-            "denominator": 23,
-            "rate": 0.30434782608695654
+            "numerator": 9,
+            "denominator": 25,
+            "rate": 0.36
           },
           "false_positive": {
             "numerator": 1,
@@ -413,29 +417,29 @@
           },
           "pass_fail_accuracy": {
             "numerator": 19,
-            "denominator": 27,
-            "rate": 0.7037037037037037
+            "denominator": 29,
+            "rate": 0.6551724137931034
           },
           "primary_error_codes_present": {
             "numerator": 16,
-            "denominator": 23,
-            "rate": 0.6956521739130435
+            "denominator": 25,
+            "rate": 0.64
           },
           "exact_error_code_sets": {
             "numerator": 19,
-            "denominator": 27,
-            "rate": 0.7037037037037037
+            "denominator": 29,
+            "rate": 0.6551724137931034
           },
           "exact_negative_error_code_sets": {
             "numerator": 16,
-            "denominator": 23,
-            "rate": 0.6956521739130435
+            "denominator": 25,
+            "rate": 0.64
           },
           "W001": {
             "true_positive": 1,
             "false_positive": 0,
             "false_negative": 0,
-            "true_negative": 26
+            "true_negative": 28
           }
         },
         "evaluation": {
@@ -564,13 +568,13 @@
       },
       "V1+E012": {
         "all_labeled": {
-          "cases": 37,
+          "cases": 39,
           "true_positive": 20,
           "true_negative": 9,
           "false_negative": {
-            "numerator": 8,
-            "denominator": 28,
-            "rate": 0.2857142857142857
+            "numerator": 10,
+            "denominator": 30,
+            "rate": 0.3333333333333333
           },
           "false_positive": {
             "numerator": 0,
@@ -579,39 +583,39 @@
           },
           "pass_fail_accuracy": {
             "numerator": 29,
-            "denominator": 37,
-            "rate": 0.7837837837837838
+            "denominator": 39,
+            "rate": 0.7435897435897436
           },
           "primary_error_codes_present": {
             "numerator": 20,
-            "denominator": 28,
-            "rate": 0.7142857142857143
+            "denominator": 30,
+            "rate": 0.6666666666666666
           },
           "exact_error_code_sets": {
             "numerator": 28,
-            "denominator": 37,
-            "rate": 0.7567567567567568
+            "denominator": 39,
+            "rate": 0.717948717948718
           },
           "exact_negative_error_code_sets": {
             "numerator": 19,
-            "denominator": 28,
-            "rate": 0.6785714285714286
+            "denominator": 30,
+            "rate": 0.6333333333333333
           },
           "W001": {
             "true_positive": 1,
             "false_positive": 0,
             "false_negative": 0,
-            "true_negative": 36
+            "true_negative": 38
           }
         },
         "regression": {
-          "cases": 27,
+          "cases": 29,
           "true_positive": 17,
           "true_negative": 4,
           "false_negative": {
-            "numerator": 6,
-            "denominator": 23,
-            "rate": 0.2608695652173913
+            "numerator": 8,
+            "denominator": 25,
+            "rate": 0.32
           },
           "false_positive": {
             "numerator": 0,
@@ -620,29 +624,29 @@
           },
           "pass_fail_accuracy": {
             "numerator": 21,
-            "denominator": 27,
-            "rate": 0.7777777777777778
+            "denominator": 29,
+            "rate": 0.7241379310344828
           },
           "primary_error_codes_present": {
             "numerator": 17,
-            "denominator": 23,
-            "rate": 0.7391304347826086
+            "denominator": 25,
+            "rate": 0.68
           },
           "exact_error_code_sets": {
             "numerator": 21,
-            "denominator": 27,
-            "rate": 0.7777777777777778
+            "denominator": 29,
+            "rate": 0.7241379310344828
           },
           "exact_negative_error_code_sets": {
             "numerator": 17,
-            "denominator": 23,
-            "rate": 0.7391304347826086
+            "denominator": 25,
+            "rate": 0.68
           },
           "W001": {
             "true_positive": 1,
             "false_positive": 0,
             "false_negative": 0,
-            "true_negative": 26
+            "true_negative": 28
           }
         },
         "evaluation": {
@@ -771,13 +775,13 @@
       },
       "V1+E012+vis": {
         "all_labeled": {
-          "cases": 37,
+          "cases": 39,
           "true_positive": 22,
           "true_negative": 9,
           "false_negative": {
-            "numerator": 6,
-            "denominator": 28,
-            "rate": 0.21428571428571427
+            "numerator": 8,
+            "denominator": 30,
+            "rate": 0.26666666666666666
           },
           "false_positive": {
             "numerator": 0,
@@ -786,39 +790,39 @@
           },
           "pass_fail_accuracy": {
             "numerator": 31,
-            "denominator": 37,
-            "rate": 0.8378378378378378
+            "denominator": 39,
+            "rate": 0.7948717948717948
           },
           "primary_error_codes_present": {
             "numerator": 22,
-            "denominator": 28,
-            "rate": 0.7857142857142857
+            "denominator": 30,
+            "rate": 0.7333333333333333
           },
           "exact_error_code_sets": {
             "numerator": 28,
-            "denominator": 37,
-            "rate": 0.7567567567567568
+            "denominator": 39,
+            "rate": 0.717948717948718
           },
           "exact_negative_error_code_sets": {
             "numerator": 19,
-            "denominator": 28,
-            "rate": 0.6785714285714286
+            "denominator": 30,
+            "rate": 0.6333333333333333
           },
           "W001": {
             "true_positive": 1,
             "false_positive": 0,
             "false_negative": 0,
-            "true_negative": 36
+            "true_negative": 38
           }
         },
         "regression": {
-          "cases": 27,
+          "cases": 29,
           "true_positive": 18,
           "true_negative": 4,
           "false_negative": {
-            "numerator": 5,
-            "denominator": 23,
-            "rate": 0.21739130434782608
+            "numerator": 7,
+            "denominator": 25,
+            "rate": 0.28
           },
           "false_positive": {
             "numerator": 0,
@@ -827,29 +831,29 @@
           },
           "pass_fail_accuracy": {
             "numerator": 22,
-            "denominator": 27,
-            "rate": 0.8148148148148148
+            "denominator": 29,
+            "rate": 0.7586206896551724
           },
           "primary_error_codes_present": {
             "numerator": 18,
-            "denominator": 23,
-            "rate": 0.782608695652174
+            "denominator": 25,
+            "rate": 0.72
           },
           "exact_error_code_sets": {
             "numerator": 21,
-            "denominator": 27,
-            "rate": 0.7777777777777778
+            "denominator": 29,
+            "rate": 0.7241379310344828
           },
           "exact_negative_error_code_sets": {
             "numerator": 17,
-            "denominator": 23,
-            "rate": 0.7391304347826086
+            "denominator": 25,
+            "rate": 0.68
           },
           "W001": {
             "true_positive": 1,
             "false_positive": 0,
             "false_negative": 0,
-            "true_negative": 26
+            "true_negative": 28
           }
         },
         "evaluation": {
@@ -978,12 +982,12 @@
       },
       "V2": {
         "all_labeled": {
-          "cases": 37,
-          "true_positive": 28,
+          "cases": 39,
+          "true_positive": 30,
           "true_negative": 9,
           "false_negative": {
             "numerator": 0,
-            "denominator": 28,
+            "denominator": 30,
             "rate": 0.0
           },
           "false_positive": {
@@ -992,39 +996,39 @@
             "rate": 0.0
           },
           "pass_fail_accuracy": {
-            "numerator": 37,
-            "denominator": 37,
+            "numerator": 39,
+            "denominator": 39,
             "rate": 1.0
           },
           "primary_error_codes_present": {
-            "numerator": 28,
-            "denominator": 28,
+            "numerator": 30,
+            "denominator": 30,
             "rate": 1.0
           },
           "exact_error_code_sets": {
-            "numerator": 33,
-            "denominator": 37,
-            "rate": 0.8918918918918919
+            "numerator": 35,
+            "denominator": 39,
+            "rate": 0.8974358974358975
           },
           "exact_negative_error_code_sets": {
-            "numerator": 24,
-            "denominator": 28,
-            "rate": 0.8571428571428571
+            "numerator": 26,
+            "denominator": 30,
+            "rate": 0.8666666666666667
           },
           "W001": {
             "true_positive": 1,
             "false_positive": 0,
             "false_negative": 0,
-            "true_negative": 36
+            "true_negative": 38
           }
         },
         "regression": {
-          "cases": 27,
-          "true_positive": 23,
+          "cases": 29,
+          "true_positive": 25,
           "true_negative": 4,
           "false_negative": {
             "numerator": 0,
-            "denominator": 23,
+            "denominator": 25,
             "rate": 0.0
           },
           "false_positive": {
@@ -1033,30 +1037,30 @@
             "rate": 0.0
           },
           "pass_fail_accuracy": {
-            "numerator": 27,
-            "denominator": 27,
+            "numerator": 29,
+            "denominator": 29,
             "rate": 1.0
           },
           "primary_error_codes_present": {
-            "numerator": 23,
-            "denominator": 23,
+            "numerator": 25,
+            "denominator": 25,
             "rate": 1.0
           },
           "exact_error_code_sets": {
-            "numerator": 25,
-            "denominator": 27,
-            "rate": 0.9259259259259259
+            "numerator": 27,
+            "denominator": 29,
+            "rate": 0.9310344827586207
           },
           "exact_negative_error_code_sets": {
-            "numerator": 21,
-            "denominator": 23,
-            "rate": 0.9130434782608695
+            "numerator": 23,
+            "denominator": 25,
+            "rate": 0.92
           },
           "W001": {
             "true_positive": 1,
             "false_positive": 0,
             "false_negative": 0,
-            "true_negative": 26
+            "true_negative": 28
           }
         },
         "evaluation": {
@@ -2144,6 +2148,73 @@
         }
       },
       {
+        "case": "hidden_final_checkmate_premise",
+        "family": "E003",
+        "category": "regression",
+        "expected_pass": false,
+        "expected_primary_codes": [
+          "E003"
+        ],
+        "expected_warning_codes": [],
+        "paired_with": null,
+        "versions": {
+          "V0": {
+            "pass": true,
+            "error_codes": [],
+            "warning_codes": [],
+            "error_counts": {},
+            "warning_counts": {},
+            "primary_error_codes_present": false,
+            "exact_error_code_set": false,
+            "exact_warning_code_set": true
+          },
+          "V1": {
+            "pass": true,
+            "error_codes": [],
+            "warning_codes": [],
+            "error_counts": {},
+            "warning_counts": {},
+            "primary_error_codes_present": false,
+            "exact_error_code_set": false,
+            "exact_warning_code_set": true
+          },
+          "V1+E012": {
+            "pass": true,
+            "error_codes": [],
+            "warning_codes": [],
+            "error_counts": {},
+            "warning_counts": {},
+            "primary_error_codes_present": false,
+            "exact_error_code_set": false,
+            "exact_warning_code_set": true
+          },
+          "V1+E012+vis": {
+            "pass": true,
+            "error_codes": [],
+            "warning_codes": [],
+            "error_counts": {},
+            "warning_counts": {},
+            "primary_error_codes_present": false,
+            "exact_error_code_set": false,
+            "exact_warning_code_set": true
+          },
+          "V2": {
+            "pass": false,
+            "error_codes": [
+              "E003"
+            ],
+            "warning_codes": [],
+            "error_counts": {
+              "E003": 2
+            },
+            "warning_counts": {},
+            "primary_error_codes_present": true,
+            "exact_error_code_set": true,
+            "exact_warning_code_set": true
+          }
+        }
+      },
+      {
         "case": "rule_free_refutation",
         "family": "E004",
         "category": "regression",
@@ -2283,6 +2354,73 @@
             "warning_counts": {},
             "primary_error_codes_present": true,
             "exact_error_code_set": true,
+            "exact_warning_code_set": true
+          },
+          "V2": {
+            "pass": false,
+            "error_codes": [
+              "E005"
+            ],
+            "warning_codes": [],
+            "error_counts": {
+              "E005": 1
+            },
+            "warning_counts": {},
+            "primary_error_codes_present": true,
+            "exact_error_code_set": true,
+            "exact_warning_code_set": true
+          }
+        }
+      },
+      {
+        "case": "perjury_unsat_link_contraction",
+        "family": "E005",
+        "category": "regression",
+        "expected_pass": false,
+        "expected_primary_codes": [
+          "E005"
+        ],
+        "expected_warning_codes": [],
+        "paired_with": null,
+        "versions": {
+          "V0": {
+            "pass": true,
+            "error_codes": [],
+            "warning_codes": [],
+            "error_counts": {},
+            "warning_counts": {},
+            "primary_error_codes_present": false,
+            "exact_error_code_set": false,
+            "exact_warning_code_set": true
+          },
+          "V1": {
+            "pass": true,
+            "error_codes": [],
+            "warning_codes": [],
+            "error_counts": {},
+            "warning_counts": {},
+            "primary_error_codes_present": false,
+            "exact_error_code_set": false,
+            "exact_warning_code_set": true
+          },
+          "V1+E012": {
+            "pass": true,
+            "error_codes": [],
+            "warning_codes": [],
+            "error_counts": {},
+            "warning_counts": {},
+            "primary_error_codes_present": false,
+            "exact_error_code_set": false,
+            "exact_warning_code_set": true
+          },
+          "V1+E012+vis": {
+            "pass": true,
+            "error_codes": [],
+            "warning_codes": [],
+            "error_counts": {},
+            "warning_counts": {},
+            "primary_error_codes_present": false,
+            "exact_error_code_set": false,
             "exact_warning_code_set": true
           },
           "V2": {
@@ -3999,7 +4137,7 @@
             "error_counts": {
               "E001": 3,
               "E002": 2,
-              "E003": 4,
+              "E003": 5,
               "E004": 1,
               "E005": 3,
               "E006": 1
@@ -4165,7 +4303,7 @@
         "E012",
         "other"
       ],
-      "phase_accounting": "outer validator call site; E003 includes visible publication replay; E002 includes all liveness ablations; other includes E000/E001 consistency checks",
+      "phase_accounting": "outer validator call site; E003 includes visible publication and final checkmate replay; E005 includes the link-only consistency guard; E002 includes all liveness ablations; other includes E000/E001 consistency checks",
       "path_identity": "exact per-depth validator tuples of source-located published statements",
       "winning_width": "distinct source-located successor suffixes across all parents at each depth",
       "bound": "sum of cumulative products of winning widths, including the empty root and terminal layer"
@@ -4219,11 +4357,11 @@
           1
         ],
         "prefix_bound": 3,
-        "solve_calls": 78,
+        "solve_calls": 82,
         "solve_calls_by_phase": {
           "proof_search": 25,
           "E002": 3,
-          "E003": 12,
+          "E003": 16,
           "E004": 19,
           "E005": 4,
           "E006": 4,
@@ -4233,15 +4371,15 @@
           "other": 4
         },
         "times_ms": [
-          7.4105,
-          7.280583,
-          7.22575,
-          7.149667,
-          7.451958
+          7.786042,
+          7.732458,
+          7.823125,
+          7.728542,
+          7.751208
         ],
-        "median_ms": 7.280583,
-        "p95_ms": 7.451958,
-        "max_ms": 7.451958,
+        "median_ms": 7.751208,
+        "p95_ms": 7.823125,
+        "max_ms": 7.823125,
         "warning_codes": []
       },
       {
@@ -4309,11 +4447,11 @@
           1
         ],
         "prefix_bound": 5,
-        "solve_calls": 410,
+        "solve_calls": 414,
         "solve_calls_by_phase": {
           "proof_search": 211,
           "E002": 3,
-          "E003": 34,
+          "E003": 38,
           "E004": 121,
           "E005": 8,
           "E006": 4,
@@ -4323,15 +4461,15 @@
           "other": 6
         },
         "times_ms": [
-          127.695875,
-          127.178833,
-          126.3685,
-          128.902458,
-          128.284292
+          130.376167,
+          134.523333,
+          134.195833,
+          131.865375,
+          131.501375
         ],
-        "median_ms": 127.695875,
-        "p95_ms": 128.902458,
-        "max_ms": 128.902458,
+        "median_ms": 131.865375,
+        "p95_ms": 134.523333,
+        "max_ms": 134.523333,
         "warning_codes": []
       },
       {
@@ -4399,13 +4537,13 @@
           1
         ],
         "prefix_bound": 5,
-        "solve_calls": 416,
+        "solve_calls": 421,
         "solve_calls_by_phase": {
           "proof_search": 252,
           "E002": 22,
-          "E003": 27,
+          "E003": 31,
           "E004": 74,
-          "E005": 10,
+          "E005": 11,
           "E006": 4,
           "E007": 1,
           "E011": 9,
@@ -4413,15 +4551,15 @@
           "other": 5
         },
         "times_ms": [
-          127.963792,
-          127.026375,
-          127.661167,
-          126.670167,
-          126.030042
+          127.833584,
+          127.502416,
+          127.488083,
+          127.548875,
+          127.508958
         ],
-        "median_ms": 127.026375,
-        "p95_ms": 127.963792,
-        "max_ms": 127.963792,
+        "median_ms": 127.508958,
+        "p95_ms": 127.833584,
+        "max_ms": 127.833584,
         "warning_codes": []
       },
       {
@@ -4463,11 +4601,11 @@
           1
         ],
         "prefix_bound": 2,
-        "solve_calls": 66,
+        "solve_calls": 70,
         "solve_calls_by_phase": {
           "proof_search": 39,
           "E002": 0,
-          "E003": 7,
+          "E003": 11,
           "E004": 8,
           "E005": 2,
           "E006": 4,
@@ -4477,15 +4615,15 @@
           "other": 2
         },
         "times_ms": [
-          4.615125,
-          4.574417,
-          4.531375,
-          4.523333,
-          4.529042
+          5.148875,
+          5.121708,
+          5.089541,
+          5.071084,
+          5.082167
         ],
-        "median_ms": 4.531375,
-        "p95_ms": 4.615125,
-        "max_ms": 4.615125,
+        "median_ms": 5.089541,
+        "p95_ms": 5.148875,
+        "max_ms": 5.148875,
         "warning_codes": []
       },
       {
@@ -4535,11 +4673,11 @@
           1
         ],
         "prefix_bound": 3,
-        "solve_calls": 139,
+        "solve_calls": 143,
         "solve_calls_by_phase": {
           "proof_search": 78,
           "E002": 9,
-          "E003": 14,
+          "E003": 18,
           "E004": 18,
           "E005": 4,
           "E006": 4,
@@ -4549,15 +4687,15 @@
           "other": 3
         },
         "times_ms": [
-          11.394375,
-          11.453375,
-          11.404,
-          11.438666,
-          12.193458
+          12.088375,
+          11.975459,
+          12.07075,
+          12.03575,
+          12.185292
         ],
-        "median_ms": 11.438666,
-        "p95_ms": 12.193458,
-        "max_ms": 12.193458,
+        "median_ms": 12.07075,
+        "p95_ms": 12.185292,
+        "max_ms": 12.185292,
         "warning_codes": []
       },
       {
@@ -4615,11 +4753,11 @@
           1
         ],
         "prefix_bound": 4,
-        "solve_calls": 221,
+        "solve_calls": 225,
         "solve_calls_by_phase": {
           "proof_search": 117,
           "E002": 25,
-          "E003": 21,
+          "E003": 25,
           "E004": 30,
           "E005": 6,
           "E006": 4,
@@ -4629,15 +4767,15 @@
           "other": 4
         },
         "times_ms": [
-          20.525083,
-          20.934917,
-          20.881333,
-          20.816292,
-          20.72175
+          21.47325,
+          21.282458,
+          21.363458,
+          21.503833,
+          21.456833
         ],
-        "median_ms": 20.816292,
-        "p95_ms": 20.934917,
-        "max_ms": 20.934917,
+        "median_ms": 21.456833,
+        "p95_ms": 21.503833,
+        "max_ms": 21.503833,
         "warning_codes": []
       },
       {
@@ -4703,11 +4841,11 @@
           1
         ],
         "prefix_bound": 5,
-        "solve_calls": 312,
+        "solve_calls": 316,
         "solve_calls_by_phase": {
           "proof_search": 156,
           "E002": 48,
-          "E003": 28,
+          "E003": 32,
           "E004": 44,
           "E005": 8,
           "E006": 4,
@@ -4717,15 +4855,15 @@
           "other": 5
         },
         "times_ms": [
-          35.672584,
-          34.154292,
-          34.500667,
-          34.18275,
-          34.490542
+          34.147459,
+          34.074667,
+          34.684625,
+          34.5785,
+          36.351958
         ],
-        "median_ms": 34.490542,
-        "p95_ms": 35.672584,
-        "max_ms": 35.672584,
+        "median_ms": 34.5785,
+        "p95_ms": 36.351958,
+        "max_ms": 36.351958,
         "warning_codes": []
       },
       {
@@ -4799,11 +4937,11 @@
           1
         ],
         "prefix_bound": 6,
-        "solve_calls": 412,
+        "solve_calls": 416,
         "solve_calls_by_phase": {
           "proof_search": 195,
           "E002": 78,
-          "E003": 35,
+          "E003": 39,
           "E004": 60,
           "E005": 10,
           "E006": 4,
@@ -4813,15 +4951,15 @@
           "other": 6
         },
         "times_ms": [
-          52.500083,
-          52.422959,
-          50.842167,
-          50.527375,
-          50.125667
+          52.069334,
+          54.475917,
+          54.034166,
+          53.915541,
+          53.376292
         ],
-        "median_ms": 50.842167,
-        "p95_ms": 52.500083,
-        "max_ms": 52.500083,
+        "median_ms": 53.915541,
+        "p95_ms": 54.475917,
+        "max_ms": 54.475917,
         "warning_codes": []
       },
       {
@@ -4880,11 +5018,11 @@
           1
         ],
         "prefix_bound": 4,
-        "solve_calls": 163,
+        "solve_calls": 167,
         "solve_calls_by_phase": {
           "proof_search": 39,
           "E002": 27,
-          "E003": 23,
+          "E003": 27,
           "E004": 46,
           "E005": 6,
           "E006": 4,
@@ -4894,15 +5032,15 @@
           "other": 4
         },
         "times_ms": [
-          16.338458,
-          16.6775,
-          16.689417,
-          17.221666,
-          17.049541
+          16.529625,
+          16.512458,
+          16.617584,
+          16.827459,
+          16.588375
         ],
-        "median_ms": 16.689417,
-        "p95_ms": 17.221666,
-        "max_ms": 17.221666,
+        "median_ms": 16.588375,
+        "p95_ms": 16.827459,
+        "max_ms": 16.827459,
         "warning_codes": []
       },
       {
@@ -4961,11 +5099,11 @@
           1
         ],
         "prefix_bound": 4,
-        "solve_calls": 189,
+        "solve_calls": 193,
         "solve_calls_by_phase": {
           "proof_search": 65,
           "E002": 27,
-          "E003": 23,
+          "E003": 27,
           "E004": 46,
           "E005": 6,
           "E006": 4,
@@ -4975,15 +5113,15 @@
           "other": 4
         },
         "times_ms": [
-          18.515042,
-          18.649583,
-          19.067208,
-          19.334833,
-          18.4875
+          19.595209,
+          19.155375,
+          19.419916,
+          19.70925,
+          20.16975
         ],
-        "median_ms": 18.649583,
-        "p95_ms": 19.334833,
-        "max_ms": 19.334833,
+        "median_ms": 19.595209,
+        "p95_ms": 20.16975,
+        "max_ms": 20.16975,
         "warning_codes": []
       },
       {
@@ -5042,11 +5180,11 @@
           1
         ],
         "prefix_bound": 4,
-        "solve_calls": 223,
+        "solve_calls": 227,
         "solve_calls_by_phase": {
           "proof_search": 99,
           "E002": 27,
-          "E003": 23,
+          "E003": 27,
           "E004": 46,
           "E005": 6,
           "E006": 4,
@@ -5056,15 +5194,15 @@
           "other": 4
         },
         "times_ms": [
-          22.548375,
-          22.711166,
-          22.339125,
-          22.14425,
-          22.066416
+          22.414584,
+          22.463459,
+          22.438333,
+          22.404,
+          22.389834
         ],
-        "median_ms": 22.339125,
-        "p95_ms": 22.711166,
-        "max_ms": 22.711166,
+        "median_ms": 22.414584,
+        "p95_ms": 22.463459,
+        "max_ms": 22.463459,
         "warning_codes": []
       },
       {
@@ -5123,11 +5261,11 @@
           1
         ],
         "prefix_bound": 4,
-        "solve_calls": 265,
+        "solve_calls": 269,
         "solve_calls_by_phase": {
           "proof_search": 141,
           "E002": 27,
-          "E003": 23,
+          "E003": 27,
           "E004": 46,
           "E005": 6,
           "E006": 4,
@@ -5137,15 +5275,15 @@
           "other": 4
         },
         "times_ms": [
-          26.881458,
-          26.529792,
-          26.275583,
-          26.723708,
-          25.948334
+          26.352042,
+          27.25975,
+          27.005459,
+          27.115125,
+          27.073125
         ],
-        "median_ms": 26.529792,
-        "p95_ms": 26.881458,
-        "max_ms": 26.881458,
+        "median_ms": 27.073125,
+        "p95_ms": 27.25975,
+        "max_ms": 27.25975,
         "warning_codes": []
       },
       {
@@ -5204,11 +5342,11 @@
           1
         ],
         "prefix_bound": 4,
-        "solve_calls": 315,
+        "solve_calls": 319,
         "solve_calls_by_phase": {
           "proof_search": 191,
           "E002": 27,
-          "E003": 23,
+          "E003": 27,
           "E004": 46,
           "E005": 6,
           "E006": 4,
@@ -5218,15 +5356,15 @@
           "other": 4
         },
         "times_ms": [
-          32.229333,
-          32.705709,
-          31.358709,
-          31.205166,
-          31.102625
+          32.265958,
+          32.162459,
+          32.005792,
+          32.083625,
+          31.952416
         ],
-        "median_ms": 31.358709,
-        "p95_ms": 32.705709,
-        "max_ms": 32.705709,
+        "median_ms": 32.083625,
+        "p95_ms": 32.265958,
+        "max_ms": 32.265958,
         "warning_codes": []
       },
       {
@@ -5276,11 +5414,11 @@
           1
         ],
         "prefix_bound": 3,
-        "solve_calls": 137,
+        "solve_calls": 141,
         "solve_calls_by_phase": {
           "proof_search": 78,
           "E002": 9,
-          "E003": 14,
+          "E003": 18,
           "E004": 18,
           "E005": 4,
           "E006": 4,
@@ -5290,15 +5428,15 @@
           "other": 3
         },
         "times_ms": [
-          13.529125,
-          13.480083,
-          13.3965,
-          13.266375,
-          13.27775
+          14.144584,
+          14.05275,
+          14.192833,
+          14.280417,
+          14.344958
         ],
-        "median_ms": 13.3965,
-        "p95_ms": 13.529125,
-        "max_ms": 13.529125,
+        "median_ms": 14.192833,
+        "p95_ms": 14.344958,
+        "max_ms": 14.344958,
         "warning_codes": []
       },
       {
@@ -5356,11 +5494,11 @@
           1
         ],
         "prefix_bound": 4,
-        "solve_calls": 217,
+        "solve_calls": 221,
         "solve_calls_by_phase": {
           "proof_search": 117,
           "E002": 25,
-          "E003": 21,
+          "E003": 25,
           "E004": 30,
           "E005": 6,
           "E006": 4,
@@ -5370,15 +5508,15 @@
           "other": 4
         },
         "times_ms": [
-          23.879625,
-          23.595459,
-          23.719875,
-          23.698708,
-          23.842875
+          24.520667,
+          24.0505,
+          24.219416,
+          24.170875,
+          23.967459
         ],
-        "median_ms": 23.719875,
-        "p95_ms": 23.879625,
-        "max_ms": 23.879625,
+        "median_ms": 24.170875,
+        "p95_ms": 24.520667,
+        "max_ms": 24.520667,
         "warning_codes": []
       },
       {
@@ -5444,11 +5582,11 @@
           1
         ],
         "prefix_bound": 5,
-        "solve_calls": 306,
+        "solve_calls": 310,
         "solve_calls_by_phase": {
           "proof_search": 156,
           "E002": 48,
-          "E003": 28,
+          "E003": 32,
           "E004": 44,
           "E005": 8,
           "E006": 4,
@@ -5458,15 +5596,15 @@
           "other": 5
         },
         "times_ms": [
-          37.350792,
-          36.962375,
-          37.198208,
-          36.928625,
-          37.11575
+          37.570917,
+          37.3125,
+          37.450042,
+          38.015958,
+          37.679792
         ],
-        "median_ms": 37.11575,
-        "p95_ms": 37.350792,
-        "max_ms": 37.350792,
+        "median_ms": 37.570917,
+        "p95_ms": 38.015958,
+        "max_ms": 38.015958,
         "warning_codes": []
       },
       {
@@ -5516,11 +5654,11 @@
           4
         ],
         "prefix_bound": 7,
-        "solve_calls": 418,
+        "solve_calls": 434,
         "solve_calls_by_phase": {
           "proof_search": 234,
           "E002": 32,
-          "E003": 42,
+          "E003": 58,
           "E004": 56,
           "E005": 12,
           "E006": 16,
@@ -5530,15 +5668,15 @@
           "other": 10
         },
         "times_ms": [
-          49.878125,
-          49.642541,
-          49.956541,
-          49.711167,
-          49.453125
+          51.822,
+          52.319542,
+          52.15475,
+          52.701167,
+          52.690542
         ],
-        "median_ms": 49.711167,
-        "p95_ms": 49.956541,
-        "max_ms": 49.956541,
+        "median_ms": 52.319542,
+        "p95_ms": 52.701167,
+        "max_ms": 52.701167,
         "warning_codes": []
       },
       {
@@ -5596,11 +5734,11 @@
           8
         ],
         "prefix_bound": 15,
-        "solve_calls": 1062,
+        "solve_calls": 1094,
         "solve_calls_by_phase": {
           "proof_search": 546,
           "E002": 148,
-          "E003": 98,
+          "E003": 130,
           "E004": 152,
           "E005": 28,
           "E006": 32,
@@ -5610,15 +5748,15 @@
           "other": 22
         },
         "times_ms": [
-          151.025542,
-          150.191,
-          150.956833,
-          153.086208,
-          152.27825
+          156.729,
+          156.171292,
+          155.784125,
+          155.979625,
+          157.048958
         ],
-        "median_ms": 151.025542,
-        "p95_ms": 153.086208,
-        "max_ms": 153.086208,
+        "median_ms": 156.171292,
+        "p95_ms": 157.048958,
+        "max_ms": 157.048958,
         "warning_codes": []
       },
       {
@@ -5684,11 +5822,11 @@
           16
         ],
         "prefix_bound": 31,
-        "solve_calls": 2490,
+        "solve_calls": 2554,
         "solve_calls_by_phase": {
           "proof_search": 1170,
           "E002": 488,
-          "E003": 210,
+          "E003": 274,
           "E004": 376,
           "E005": 60,
           "E006": 64,
@@ -5698,15 +5836,15 @@
           "other": 46
         },
         "times_ms": [
-          417.671833,
-          421.416917,
-          421.978,
-          424.35075,
-          431.848792
+          428.559833,
+          450.53175,
+          443.467125,
+          445.822542,
+          430.622125
         ],
-        "median_ms": 421.978,
-        "p95_ms": 431.848792,
-        "max_ms": 431.848792,
+        "median_ms": 443.467125,
+        "p95_ms": 450.53175,
+        "max_ms": 450.53175,
         "warning_codes": []
       },
       {
@@ -5756,11 +5894,11 @@
           9
         ],
         "prefix_bound": 13,
-        "solve_calls": 845,
+        "solve_calls": 881,
         "solve_calls_by_phase": {
           "proof_search": 468,
           "E002": 69,
-          "E003": 84,
+          "E003": 120,
           "E004": 114,
           "E005": 24,
           "E006": 36,
@@ -5770,15 +5908,15 @@
           "other": 21
         },
         "times_ms": [
-          118.794042,
-          118.316791,
-          120.219916,
-          123.031917,
-          121.794292
+          130.188625,
+          131.536459,
+          128.377125,
+          126.48175,
+          124.889625
         ],
-        "median_ms": 120.219916,
-        "p95_ms": 123.031917,
-        "max_ms": 123.031917,
+        "median_ms": 128.377125,
+        "p95_ms": 131.536459,
+        "max_ms": 131.536459,
         "warning_codes": []
       },
       {
@@ -5836,11 +5974,11 @@
           27
         ],
         "prefix_bound": 40,
-        "solve_calls": 3029,
+        "solve_calls": 3137,
         "solve_calls_by_phase": {
           "proof_search": 1521,
           "E002": 453,
-          "E003": 273,
+          "E003": 381,
           "E004": 438,
           "E005": 78,
           "E006": 108,
@@ -5850,15 +5988,15 @@
           "other": 66
         },
         "times_ms": [
-          529.557375,
-          528.824792,
-          530.090625,
-          530.500125,
-          527.648084
+          556.220125,
+          554.536584,
+          554.388834,
+          550.288,
+          555.624542
         ],
-        "median_ms": 529.557375,
-        "p95_ms": 530.500125,
-        "max_ms": 530.500125,
+        "median_ms": 554.536584,
+        "p95_ms": 556.220125,
+        "max_ms": 556.220125,
         "warning_codes": []
       },
       {
@@ -5924,11 +6062,11 @@
           81
         ],
         "prefix_bound": 121,
-        "solve_calls": 10298,
+        "solve_calls": 10622,
         "solve_calls_by_phase": {
           "proof_search": 4680,
           "E002": 2160,
-          "E003": 840,
+          "E003": 1164,
           "E004": 1572,
           "E005": 240,
           "E006": 324,
@@ -5938,15 +6076,15 @@
           "other": 201
         },
         "times_ms": [
-          2216.745167,
-          2161.611834,
-          2178.458291,
-          2207.310916,
-          2209.47675
+          2274.455084,
+          2256.950042,
+          2271.721333,
+          2261.1695,
+          2262.394625
         ],
-        "median_ms": 2207.310916,
-        "p95_ms": 2216.745167,
-        "max_ms": 2216.745167,
+        "median_ms": 2262.394625,
+        "p95_ms": 2274.455084,
+        "max_ms": 2274.455084,
         "warning_codes": []
       },
       {
@@ -6004,11 +6142,11 @@
           8
         ],
         "prefix_bound": 15,
-        "solve_calls": 1328,
+        "solve_calls": 1360,
         "solve_calls_by_phase": {
           "proof_search": 812,
           "E002": 148,
-          "E003": 98,
+          "E003": 130,
           "E004": 152,
           "E005": 28,
           "E006": 32,
@@ -6018,15 +6156,15 @@
           "other": 22
         },
         "times_ms": [
-          189.393167,
-          190.966542,
-          192.272459,
-          189.484958,
-          188.870125
+          194.137959,
+          195.040917,
+          193.444208,
+          193.500875,
+          193.345292
         ],
-        "median_ms": 189.484958,
-        "p95_ms": 192.272459,
-        "max_ms": 192.272459,
+        "median_ms": 193.500875,
+        "p95_ms": 195.040917,
+        "max_ms": 195.040917,
         "warning_codes": []
       }
     ]
@@ -6566,10 +6704,10 @@
           "edges_tested": 14,
           "terminal_wins": 1,
           "state_counts": {
-            "card": 2,
-            "combo": 2,
             "idle": 2,
-            "won": 1
+            "card": 2,
+            "won": 1,
+            "combo": 2
           },
           "results": {
             "break": 2,
@@ -6662,10 +6800,10 @@
           "edges_tested": 17,
           "terminal_wins": 1,
           "state_counts": {
-            "combo": 2,
-            "won": 1,
             "idle": 2,
             "card": 1,
+            "combo": 2,
+            "won": 1,
             "followup": 1
           },
           "results": {

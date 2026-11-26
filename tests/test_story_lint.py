@@ -2,7 +2,8 @@ import pytest
 
 from culprit.story import LintError, StoryCase, lint_story_slo
 from culprit.story.judge import is_consistent
-from culprit.story.lint_worlds import _contraction_error, _escape_worlds
+from culprit.story.lint_input import _FactSpec
+from culprit.story.lint_worlds import _contraction_error, _escape_worlds, _supports_world_elimination
 
 from test_story_rfc002 import _case_data, _followup, _link
 
@@ -147,6 +148,42 @@ def test_perjury_cannot_publish_two_markers_across_link_and_round(extra_marker):
     assert "E012" in {error.code for error in errors}
 
 
+def test_perjury_link_cannot_contract_escape_worlds_by_making_its_board_inconsistent():
+    data = _perjury_publication_case()
+    data.update(
+        core="1 { culprit(p2); culprit(p3) } 1. recorded.",
+        open="",
+        rules={"outcome": {"asp": ":- culprit(p3), not lied(p2). :- culprit(p2), lied(p2)."}},
+    )
+    debate = data["debates"][0]
+    debate["speaker"] = "p2"
+    debate["establishes"] = ["lied(p2)."]
+    link = debate["links"][0]
+    link.pop("speaker")
+    link.update(claim=":- recorded.", establishes=[":- culprit(p2)."])
+
+    assert lint_story_slo(data) == [
+        LintError("E005", "debates[0].주장", "탈출 가설 축소 실패(NO_CONTRACTION): 위증 링크 단독 게시가 현재 보드와 모순됩니다."),
+    ]
+
+
+def test_contraction_ablation_must_preserve_a_consistent_board():
+    base = [
+        "1 { culprit(p2); culprit(p3) } 1.",
+        ":- culprit(p2), lied(p2). :- culprit(p3), lied(p2), not f.",
+    ]
+    guilty = "culprit(p3)"
+    projection = {("culprit", 1, True)}
+    fact = _FactSpec("debates[0].establishes[0]", "f.", True)
+    added = _FactSpec("debates[1].establishes[0]", "lied(p2).", False)
+    assert is_consistent([*base, fact.asp, added.asp])
+    assert not is_consistent([*base, added.asp])
+    assert _contraction_error(base, [fact.asp], [added.asp], guilty, "debates[1]", projection=projection) is None
+    assert _supports_world_elimination(
+        fact, base, [], guilty, "p1", projection, [], {((fact,), (added,)): "debates[1]"}, [],
+    )
+
+
 @pytest.mark.parametrize("entailed", [False, True])
 def test_card_agreement_cannot_publish_a_reserved_marker(entailed):
     data = _visible_publication_case()
@@ -270,6 +307,97 @@ def test_uncollected_evidence_cannot_rescue_final_checkmate(availability):
         data["cards"]["해독 기록"]["from_debate"] -= 1
     case = StoryCase.model_validate(data) if availability == "model" else data
     assert lint_story_slo(case) == []
+
+
+def _locked_study_checkmate_case():
+    return {
+        "player": "p1",
+        "table": {"participants": {"p1": "citizen", "p2": "citizen", "p3": "murderer"}},
+        "core": "1 { cause(accident); cause(murder(p2)); cause(murder(p3)) } 1.",
+        "open": "door_locked(study). latch_gap.",
+        "rules": {
+            "r_naf": {"asp": "appears_locked(R) :- door_locked(R), not key_trick_proven(R)."},
+            "r_trick": {
+                "asp": "key_trick_proven(study) :- latch_gap, wire_marks, wire_tool_found.",
+                "requires": ["latch_gap"],
+            },
+            "r_no_acc": {"asp": ":- key_trick_proven(study), cause(accident)."},
+            "r_dust": {
+                "asp": ":- key_trick_proven(study), no_brass_dust(p2), cause(murder(p2)).",
+                "requires": ["wire_leaves_dust"],
+            },
+        },
+        "cards": {
+            "c1": {"asp": "wire_marks.", "role": "trick"},
+            "c2": {"asp": "wire_tool_found.", "role": "meta"},
+            "c3": {"asp": "no_brass_dust(p2).", "role": "negative"},
+        },
+        "scenes": [{
+            "before_debate": 0, "reveals": ["c1", "c2", "c3"],
+            "exposes": ["door_locked(study)", "latch_gap", "wire_leaves_dust"],
+        }],
+        "debates": [
+            {"links": [_link(
+                "밀실", "appears_locked(study)", expect="break", combo={"mode": "joint"},
+                establishes=["key_trick_proven(study)."],
+            )]},
+            {"links": [_link(
+                "용의자", "cause(murder(p2))", expect="break", establishes=[":- cause(murder(p2))."],
+            )]},
+        ],
+    }
+
+
+@pytest.mark.parametrize("source", ["open", "requires"])
+@pytest.mark.parametrize("late_exposure", [False, True])
+def test_final_checkmate_only_uses_premises_visible_at_the_final_debate(source, late_exposure):
+    data = _locked_study_checkmate_case()
+    if source == "open":
+        data["open"] += " secret."
+        data["rules"]["r_no_acc"]["asp"] = ":- key_trick_proven(study), cause(accident), secret."
+    else:
+        data["rules"]["r_no_acc"]["requires"] = ["secret"]
+    scene = {"before_debate": len(data["debates"]), "exposes": ["secret"]}
+    if late_exposure:
+        data["scenes"].append(scene)
+
+    errors = lint_story_slo(data)
+    assert [(error.code, error.location) for error in errors] == [("E003", "debates")] * 2
+    assert all("VISIBILITY_SCOPE" in error.message and "'secret'" in error.message for error in errors)
+    if source == "requires":
+        assert all("r_no_acc requires 'secret'" in error.message for error in errors)
+
+    if not late_exposure:
+        data["scenes"].append(scene)
+    scene["before_debate"] -= 1
+    assert lint_story_slo(data) == []
+
+
+def test_fact_is_live_when_it_only_exposes_a_rule_for_visible_final_checkmate():
+    data = _attributed_publication_case()
+    data["core"] += " 1 { culprit(p2); culprit(p3); culprit(p4) } 1."
+    derive = data["rules"]["derive"]
+    derive["asp"] = derive["asp"].replace("k :- f,x,y.", "done :- y. :- culprit(p4), first_card.")
+    data["rules"]["close"] = {"asp": ":- culprit(p2), done.", "requires": ["f", "done"]}
+    data["debates"][0]["establishes"].insert(0, ":- culprit(p4).")
+    data["debates"][1]["establishes"] = ["done."]
+    assert lint_story_slo(data) == []
+
+    data["debates"][0]["establishes"].pop()
+    assert [(error.code, error.location) for error in lint_story_slo(data)] == [("E003", "debates")] * 2
+
+
+def test_visible_final_checkmate_parses_adjacent_open_facts_in_legacy_cases():
+    data = _locked_study_checkmate_case()
+    data["open"] += " secret.extra."
+    data["rules"]["r_no_acc"]["asp"] = ":- key_trick_proven(study), cause(accident), secret."
+    for debate in data["debates"]:
+        debate["establishes"] = debate["links"][0].pop("establishes")
+
+    assert [(error.code, error.location) for error in lint_story_slo(data)] == [("E003", "debates")] * 2
+
+    data["scenes"][0]["exposes"].append("secret")
+    assert lint_story_slo(data) == []
 
 
 @pytest.mark.parametrize("signatures", [set(), {("culprit", 1, True)}])

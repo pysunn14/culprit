@@ -22,7 +22,7 @@ import clingo
 import pydantic
 
 from culprit.pack import LoadedPack, load_pack
-from culprit.story import lint, lint_input
+from culprit.story import lint, lint_input, lint_worlds
 from culprit.story.case import StoryCase, load_story
 from culprit.story.judge import is_consistent
 from culprit.story.library import ChapterCatalog
@@ -135,10 +135,17 @@ def _v1_validator(*, authority: bool, visible_publications: bool) -> Validator:
     def board_checkmate(program: list[str], guilty_atom: str, *, with_cards: bool = False) -> LintError | None:
         return None if with_cards else lint._checkmate_error(program, guilty_atom)
 
+    def old_contraction_breaks(*args: Any, **kwargs: Any) -> bool:
+        return lint_worlds._contraction_error(*args, **kwargs) is not None
+
+    world_liveness = _clone(
+        lint_worlds._supports_world_elimination, _ablation_breaks_contraction=old_contraction_breaks,
+    )
+
     def board_liveness(
         fact: Any, base_rules: list[str], _collected_cards: list[str], *rest: Any,
     ) -> bool:
-        return lint._supports_world_elimination(fact, base_rules, [], *rest)
+        return world_liveness(fact, base_rules, [], *rest)
 
     def publication_errors(*args: Any) -> list[LintError]:
         return lint._publication_errors(*args) if authority else []
@@ -146,7 +153,9 @@ def _v1_validator(*, authority: bool, visible_publications: bool) -> Validator:
     implementation = _clone(
         lint.lint_story_slo,
         _perjury_marker=unbound_marker,
+        _perjury_contraction_error=lint_worlds._contraction_error,
         _checkmate_error=board_checkmate,
+        _visible_checkmate_errors=lambda *args, **kwargs: None,
         _supports_world_elimination=board_liveness,
         _publication_errors=publication_errors,
     )
@@ -279,6 +288,8 @@ def run_rq1(
                 "Collected-hand E006 checkmate and collected-hand checkmate liveness",
                 "E000 proofs of declared block actions and missing declared winners",
                 "Binding the perjury marker to the resolved speaker ID",
+                "C1 consistency guards for link-only E005 and E002 contraction ablations",
+                "C2 visible final E003 checkmate and its E002 liveness",
             ],
             "solver_input_guard": "All versions keep the current solver-ingestion guard for unsupported publication syntax.",
             "fixture_groups": {
@@ -411,8 +422,10 @@ def _print_summary(rq1: dict[str, Any], rq2: dict[str, Any], rq4: dict[str, Any]
         tally = groups["all_labeled"]
         progress(
             f"RQ1 {version} | FNR {fraction(tally['false_negative'])} | FPR {fraction(tally['false_positive'])}"
+            f" | accuracy {fraction(tally['pass_fail_accuracy'])}"
             f" | primary codes {fraction(tally['primary_error_codes_present'])}"
             f" | exact error sets {fraction(tally['exact_error_code_sets'])}"
+            f" | eval accuracy {fraction(groups['evaluation']['pass_fail_accuracy'])}"
         )
     error_counts: Counter[str] = Counter()
     for row in rq1["labeled_cases"]:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from functools import partial
 from typing import Any
 
 from .case import StoryCase
@@ -43,11 +44,15 @@ from .lint_worlds import (
     _ContractionCheck,
     _FactPath,
     _SweepCheck,
+    _VisibleCheckmateCheck,
     _checkmate_error,
     _contraction_error,
     _core_signatures,
+    _perjury_contraction_error,
+    _supports_visible_checkmate,
     _supports_world_elimination,
     _surviving_suspects,
+    _visible_checkmate_errors,
 )
 from .lint_worlds import _escape_worlds as _escape_worlds
 
@@ -129,7 +134,8 @@ def lint_story_slo(
     core_open_rules = [core, "\n".join(stmt for stmt, fact in open_statements if not fact)]
     projection = _core_signatures(core, guilty_atom) if uses_rfc002 and guilty_atom is not None else None
     card_rounds = _card_availability(cards, scenes if uses_rfc002 else None, debate_count=len(debates))
-    collected_cards = [card.asp for name, card in cards.items() if card_rounds[name] < len(debates)]
+    final_held = {name: card for name, card in cards.items() if card_rounds[name] < len(debates)}
+    collected_cards = [card.asp for card in final_held.values()]
     paths: list[_FactPath] = [()]
     used_facts: set[_FactSpec] = set()
     staged_facts: dict[_FactSpec, int] = {}
@@ -292,14 +298,15 @@ def lint_story_slo(
                     # courtroom's new perjury fact. An entailed conclusion alone
                     # cannot contract the escape worlds within the same context.
                     if action.zero_evidence and guilty_atom is not None:
-                        error = _contraction_error(
-                            base_rules, proven, [fact.asp for fact in facts if fact in publishable], guilty_atom,
-                            action_location, projection=projection,
+                        link_added = tuple(fact for fact in facts if fact in publishable)
+                        error = _perjury_contraction_error(
+                            base_rules, proven, [fact.asp for fact in link_added], guilty_atom, action_location,
+                            projection=projection,
                         )
                         if error:
                             errors.append(error)
                         else:
-                            contractions[path, tuple(fact for fact in facts if fact in publishable)] = action_location
+                            contractions[path, link_added] = action_location
 
                 if len(evidence_by_action) == 2 and evidence_by_action[0] & evidence_by_action[1]:
                     errors.append(LintError("E010", location, "같은 증거로 반박과 동의가 모두 성립합니다."))
@@ -350,6 +357,11 @@ def lint_story_slo(
     # Every path that can finish the case must eliminate the remaining escape worlds.
     checkmate_paths: list[_FactPath] = []
     checkmate_errors: list[LintError] = []
+    visible_checkmate_paths: list[_VisibleCheckmateCheck] = []
+    visible_checkmate = partial(
+        _visible_checkmate_errors, core, open_statements if uses_rfc002 else open_text,
+        rules, scenes, final_held, card_exposes, len(debates) - 1,
+    )
     if guilty_atom is not None:
         for path in paths:
             final_proven = [fact.asp for fact in path]
@@ -362,6 +374,16 @@ def lint_story_slo(
             else:
                 checkmate_paths.append(path)
 
+            visible_errors = visible_checkmate(path, guilty_atom) if debates else None
+            if visible_errors is not None:
+                visible_board_error, visible_card_error = visible_errors
+                passed = (visible_board_error is None, visible_card_error is None)
+                if any(passed):
+                    visible_checkmate_paths.append((path, passed))
+                for authoritative_error, visible_error in zip((board_error, card_error), visible_errors, strict=True):
+                    if authoritative_error is None and visible_error is not None:
+                        checkmate_errors.append(visible_error)
+
     if not legacy_case_consistent:
         return list(dict.fromkeys([
             inconsistent_case, *input_errors, *verdict_errors, *publication_visibility_errors, *checkmate_errors,
@@ -372,8 +394,12 @@ def lint_story_slo(
         if not fact.needs_use or fact in used_facts:
             continue
         non_final = debate_index < len(debates) - 1
-        if non_final and guilty_atom is not None and _supports_world_elimination(
-            fact, base_rules, collected_cards, guilty_atom, player, projection, checkmate_paths, contractions, card_checks,
+        if non_final and guilty_atom is not None and (
+            _supports_world_elimination(
+                fact, base_rules, collected_cards, guilty_atom, player, projection,
+                checkmate_paths, contractions, card_checks,
+            )
+            or _supports_visible_checkmate(fact, guilty_atom, visible_checkmate_paths, visible_checkmate)
         ):
             continue
         purpose = "이후 라운드 증명" if uses_rfc002 else "이후 라운드 모순 증명"
