@@ -28,7 +28,7 @@ Culprit은 추리 재판을 ASP 기반의 **형식 연역 프로그램**으로 �
 flowchart LR
     Pack["콘텐츠 팩<br/>(지도, 인물, 아이템)"] --> S1A["Stage 1A: 인과 설계도<br/>은폐 루프(Cover-Up Loop) IR"]
     S1A --> S1B["Stage 1B: ASP 컴파일러<br/>core, rules, cards, debates"]
-    S1B --> Lint["Clingo 검증기 · 린터<br/>E000-E011, W001 (T1-T4)"]
+    S1B --> Lint["Clingo 검증기 · 린터<br/>E000-E012, W001 (T1-T4)"]
     Lint -->|"T1-T3: 반례 및<br/>생존 탈출 세계"| LPatch["국소 논리 패치<br/>(실패 시 전체 재컴파일)"]
     LPatch --> Lint
     Lint -->|"T4: 미사용 사실 ·<br/>표면 메타데이터"| DCE["결정론적 DCE +<br/>논리 동결 표면 패치"]
@@ -48,8 +48,8 @@ flowchart LR
    - `[반박]`과 `[동의]`를 일관성 가드($\text{Consistent}(\Gamma_t \cup e)$)가 적용된 단일 ASP 의미론으로 통합하며, 단일 카드 증명, 2단 콤보(`shift`/`joint`), 후속 질문(`followup`)이 강제되는 증거 없는 위증(`zero_evidence`), 그리고 Negation-as-Failure(NAF) 비단조 기본값 규칙(`src/culprit/story/naf.py`)을 지원합니다.
    - 상세 명세: [docs/formal-semantics.md](docs/formal-semantics.md)
 
-2. **정적·의미 공정성 린터 (`E000`–`E011`, `W001`)**
-   - 모든 정답 경로에 대해 솔버 기반 검사를 수행합니다: 전역 일관성(`E000`), 단독 은탄환·최소 불만족 부분집합(MUS) 깊이 하한(`E001`, `E004`), 생존 세계 축소 기여도를 고려한 미사용 사실 탐지(`E002`), 플레이어 가시성 범위 $V_t$와 `common=false` 규칙 선행 포석(`E003`), 라운드별 탈출 세계 엄격 축소(`E005`), 유일 진범 체크메이트(`E006`), 알리바이 단독 소거 금지(`E007`), 무증거 증명 증인(`E008`), UI 버튼 편향 방지(`E009`, `W001`), 모순 문맥·반박/동의 충돌 차단(`E010`), 카드 1장 용의자 일괄 소거 및 알리바이 최종전 금지(`E011`).
+2. **정적·의미 공정성 린터 (`E000`–`E012`, `W001`)**
+   - 모든 정답 경로에 대해 솔버 기반 검사를 수행합니다: 전역 일관성(`E000`), 단독 은탄환·최소 불만족 부분집합(MUS) 깊이 하한(`E001`, `E004`), 생존 세계 축소 기여도를 고려한 미사용 사실 탐지(`E002`), 플레이어 가시성 범위 $V_t$와 `common=false` 규칙 선행 포석(`E003`), 라운드별 탈출 세계 엄격 축소(`E005`), 유일 진범 체크메이트(`E006`), 알리바이 단독 소거 금지(`E007`), 무증거 증명 증인(`E008`), UI 버튼 편향 방지(`E009`, `W001`), 모순 문맥·반박/동의 충돌 차단(`E010`), 카드 1장 용의자 일괄 소거 및 알리바이 최종전 금지(`E011`), 정답 경로별 확정 사실의 정당화(`E012`).
 
 3. **2단계 IR 하강 및 계층형 Clingo CEGIS**
    - 고수준 인과 트릭 설계(**Stage 1A**: 위협·은폐 연산자·메타 증거·부재 기대치를 명시하는 은폐 루프 설계도)와 ASP 컴파일(**Stage 1B**)을 분리합니다.
@@ -139,7 +139,7 @@ uv run culprit generate \
 
 | 명령 | 설명 |
 | --- | --- |
-| `culprit verify <case.json> --pack <pack> [--stage logic\|full] [--v2] [--slo] [--strict-warn]` | 스키마, 팩 바인딩, ASP 판정 일치 여부 및 (`--slo` 지정 시) `E000`–`E011` 공정성 불변식을 검증합니다. |
+| `culprit verify <case.json> --pack <pack> [--stage logic\|full] [--v2] [--slo] [--strict-warn]` | 스키마, 팩 바인딩, ASP 판정 일치 여부 및 (`--slo` 지정 시) `E000`–`E012` 공정성 불변식을 검증합니다. |
 | `culprit generate --pack <pack> --out <out.json> [--debates N] [--theme TEXT] [--slo] [--require-zero-evidence] [--require-agree] [--stop-after logic\|trial\|scenes]` | 전체 사건 합성 파이프라인을 실행하거나 `--from-logic`/`--from-trial`로 중간 단계부터 이어갑니다. 실행 디렉터리에 단계별 토큰·소요 시간 통계(`stats.json`)를 자동 저장합니다. |
 | `culprit rewrite-trial <case.json> --pack <pack> --out <out.json> [--only-path ...] [--list-paths] [--note TEXT]` | 논리·ASP·판정을 동결한 채 전체 또는 특정 경로의 재판 대사만 재작성합니다. |
 | `culprit rewrite-scenes <case.json> --pack <pack> --out <out.json> [--only ...] [--only-slot ...] [--list-slots] [--note TEXT]` | 카드 공개와 포석 노출 불변식을 유지하면서 전체 또는 특정 슬롯(`slot_id`, `scene:N`, `card:cK`)의 수사 장면만 재작성합니다. |
@@ -162,17 +162,20 @@ uv run culprit generate \
 
 ```text
 culprit/
+├── benchmarks/        # RQ1–RQ4 벤치마크와 동결된 JSON 결과
+├── formal/             # Lean 4.36.0 형식화와 정리 공리 감사
+├── paper/              # 기술 보고서 PDF 공개 예정 위치
 ├── content/
 │   ├── sample/          # 6개 방 중립 샘플 팩 + 검증된 플레이 가능 story.json
 │   └── manor/           # 다중 라운드 합성을 위한 11개 방 중립 저택 팩
 ├── docs/
-│   ├── formal-semantics.md  # ASP 세계 모델, RFC-002 의미론, E000-E011 명세 (영어)
+│   ├── formal-semantics.md  # ASP 세계 모델, RFC-002 의미론, E000-E012 명세 (영어)
 │   └── compiler-cegis.md    # 1A/1B IR, 계층형 CEGIS, DCE 및 단계 분리 수리 (영어)
 ├── scripts/
 │   └── audit_release.py     # 결정론적 릴리스 위생 및 Git 오브젝트 감사 스크립트
 ├── src/culprit/
 │   ├── story/           # Clingo 판정기(judge.py), 공정성 린터(lint.py),
-│   │                    # NAF 템플릿(naf.py), Pydantic 스키마(case.py), 게임 상태머신(game.py)
+│   │                    # 사례 스키마(case.py), 게임 상태머신(game.py), 난이도 측정(difficulty.py)
 │   ├── compiler/        # 1A/1B 합성(phase4_logic.py, generate_logic.py),
 │   │                    # 검증기(check_c2.py), 재판·장면 작성기, 자동 플레이 검증
 │   ├── web/             # 브라우저 UI (정적 JS/CSS/HTML; 클라이언트 판정 로직 없음)
@@ -185,9 +188,15 @@ culprit/
 
 ---
 
+## 검증 산출물
+
+- Lean 4.36.0 형식화는 Lean 소스 1,362줄로 구성되며 정리 21개의 공리 의존성을 검사합니다. [Lean 소스](formal/)
+- RQ1–RQ4 벤치마크 실행 방법과 동결된 JSON 결과를 제공합니다. [벤치마크](benchmarks/)
+- 기술 보고서 PDF는 최종 원고 수정 후 공개할 예정입니다. [보고서 안내](paper/)
+
 ## 상세 문서
 
-- [**Formal Semantics & Fairness Invariants (영문)**](docs/formal-semantics.md) — 응답집합 축소 모델, `[반박]`/`[동의]`/`zero_evidence`/콤보/NAF 의미론 및 `E000`–`E011`, `W001`의 엄밀한 형식 정의.
+- [**Formal Semantics & Fairness Invariants (영문)**](docs/formal-semantics.md) — 응답집합 축소 모델, `[반박]`/`[동의]`/`zero_evidence`/콤보/NAF 의미론 및 `E000`–`E012`, `W001`의 엄밀한 형식 정의.
 - [**Two-Stage Compiler & Tiered CEGIS Architecture (영문)**](docs/compiler-cegis.md) — 은폐 루프 IR(`1A` → `1B`), 문법/솔버 계층 분리, 4계층 진단(`T1`–`T4`), Clingo 반례 추출, 결정론적 DCE 및 논리 동결 수리.
 
 ---

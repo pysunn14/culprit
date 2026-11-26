@@ -90,8 +90,7 @@ For each link $\ell$ and action mode, `judge_action` returns one of:
 | --- | --- | --- |
 | `zero_break` | `refute` | `link.zero_evidence == True` and $\text{Excludes}(\Gamma_t, q_{\text{ref}})$ |
 | `break` | `refute` | Not `zero_evidence`, and some card (or valid combo pair) in $H_t$ satisfies `_card_hit` / combo conditions for $q_{\text{ref}}$ |
-| `zero_agree` | `agree` | `agree.zero_evidence == True` and $\text{Excludes}(\Gamma_t, q_{\text{agr}})$ |
-| `agree` | `agree` | Not `zero_evidence`, and some card (or valid combo pair) in $H_t$ satisfies `_card_hit` / combo conditions for $q_{\text{agr}}$ |
+| `agree` | `agree` | Some card (or valid combo pair) in $H_t$ satisfies `_card_hit` / combo conditions for $q_{\text{agr}}$ |
 | `backed` | `refute` / `agree` | Not winning, and the opposite stance (counter-claim for `refute`; forced conjunction for `agree`) is excluded by $\Gamma_t$ or $\Gamma_t \cup \{e\}$ for some $e \in H_t$ |
 | `lack` | `refute` / `agree` | Neither the winning move nor `backed` holds (insufficient evidence) |
 
@@ -99,16 +98,14 @@ For each link $\ell$ and action mode, `judge_action` returns one of:
 
 - **Joint Combo (`mode = "joint"`)**: Neither card alone decides $q$, but together they do:
   $$\text{Sat}(\Gamma_t \cup \{e_1, q\}) \;\land\; \text{Sat}(\Gamma_t \cup \{e_2, q\}) \;\land\; \text{Excludes}(\Gamma_t \cup \{e_1, e_2\}, q)$$
-- **Shift Combo (`mode = "shift"`)**: Card $e_1$ eliminates the initial claim $q_1$ while leaving the speaker's fallback excuse $q_2$ (`combo.claim`) alive, and card $e_2 \neq e_1$ then eliminates $q_2$:
-  $$\text{Excludes}(\Gamma_t \cup \{e_1\}, q_1) \;\land\; \text{Sat}(\Gamma_t \cup \{e_1, q_2\}) \;\land\; \text{Excludes}(\Gamma_t \cup \{e_1, e_2\}, q_2)$$
+- **Shift Combo (`mode = "shift"`)**: Card $e_1$ eliminates the initial claim $q_1$ while leaving the speaker's fallback excuse $q_2$ (`combo.claim`) alive, and card $e_2 \neq e_1$ eliminates $q_2$ while keeping $q_1$ excluded:
+  $$\text{Excludes}(\Gamma_t \cup \{e_1\}, q_1) \;\land\; \text{Sat}(\Gamma_t \cup \{e_1, q_2\}) \;\land\; \text{Excludes}(\Gamma_t \cup \{e_1, e_2\}, q_2) \;\land\; \text{Excludes}(\Gamma_t \cup \{e_1, e_2\}, q_1)$$
 
 ### 3.5 Zero-Evidence Perjury & Proof Witness
 
-When `zero_evidence = True` (`zero_evidence_mode = "perjury"` or `"lemma"`), the statement is already decided by $\Gamma_t$ without presenting a card. Because clicking a word without evidence could otherwise be guessed cheaply, the runtime and linter enforce:
+A zero-evidence perjury refutation uses `zero_evidence = True` and `zero_evidence_mode = "perjury"`. The board already excludes the refuted claim. The player must answer a link-level or debate-level `followup` question with at least two unique options and exactly one correct answer (`E008`).
 
-1. A mandatory **`followup` Proof Witness question** (`E008`) with $\ge 2$ unique options and exactly one `correct: true` option.
-2. For `perjury`, the link's own `establishes` facts alone must strictly contract $U(\Gamma_t)$, and any newly asserted ground atom must either already be visible/entailed or belong to the dedicated perjury-marker predicates (`lied`, `perjury`, `contradicted`, `false_claim`, `exposed_lie`).
-3. For `lemma`, a standalone lemma round is forbidden (`E005`); another winning statement in the same round must contract the escape worlds.
+A perjury refutation can publish one new event using a dedicated predicate (`lied`, `perjury`, `contradicted`, `false_claim`, or `exposed_lie`) with the refuted speaker's ID as its first argument. Publication must preserve consistency, and the round must strictly contract the escape worlds.
 
 ---
 
@@ -126,22 +123,23 @@ To preserve non-monotonicity, `lint.py` (`E000`) forbids writing any predicate d
 
 ---
 
-## 5. Static Fairness Invariants (`E000`–`E011`, `W001`)
+## 5. Static Fairness Invariants (`E000`–`E012`, `W001`)
 
 `lint_story_slo` in [`src/culprit/story/lint.py`](../src/culprit/story/lint.py) exhaustively traces all reachable proven-fact paths across rounds and checks the following invariants:
 
 | Code | Severity | Name | Formal Condition Enforced |
 | --- | --- | --- | --- |
-| `E000` | `ERROR` | Consistency & Well-Formedness | Global consistency of $B \cup E \cup P_{\text{path}}$; valid card ID/title references in `chronicle` and `shift_by_card`; every declared winning action has at least one Clingo proof; `establishes` never asserts a NAF default-rule head as a hard fact. |
+| `E000` | `ERROR` | Consistency & Well-Formedness | Global consistency of $B \cup E \cup P_{\text{path}}$; valid card ID/title references in `chronicle` and `shift_by_card`; every round declares a winner, each declared winner has a Clingo proof, and declared blocked actions have no winning proof; `establishes` never asserts a NAF default-rule head as a hard fact. |
 | `E001` | `ERROR` | `SILVER_BULLET` | For single-card refutations (unless `allow_intro_silver_bullet` is enabled on debate 0), card $e$ alone must **not** defeat `claim` against $B$ without prior `proven` facts: $\text{Sat}(B \cup \{e, q\})$. |
 | `E002` | `ERROR` | `DEAD_FACT` | Non-final rounds must establish at least one fact. Every non-final established fact $f$ must be load-bearing for at least one of: (a) a later round's proof, (b) final checkmate (`E006`), (c) round contraction (`E005`), or (d) keeping suspect narrowing below the `E011` bulk-sweep threshold. |
-| `E003` | `ERROR` | `UNDEFINED_PREMISE` | Let $V_t$ be the set of ground atoms exposed by scenes with `before_debate <= t`, revealed cards, `exposes_by_role`, and prior `proven` facts. Every `open` fact and every `requires` atom of a `common=false` rule that is necessary for a winning proof (verified by ablation) must belong to $V_t$. Zero-evidence `establishes` atoms must be visible, already entailed, or perjury markers. |
+| `E003` | `ERROR` | `UNDEFINED_PREMISE` | Let $V_t$ be the set of ground atoms exposed by scenes with `before_debate <= t`, revealed cards, `exposes_by_role`, and prior `proven` facts. Every `open` fact and every `requires` atom of a `common=false` rule that is necessary for a winning proof (verified by ablation) must belong to $V_t$. Every publication must also be justified in the visible program with the submitted cards. |
 | `E004` | `ERROR` | `SHALLOW_DERIVATION` | Every winning proof step must require at least one case rule ($|\text{MUS}_{\text{rules}}| \ge 1$) and at least two independent factual premises ($|\text{MUS}_{\text{facts}}| \ge 2$). Direct contradictions that bypass `rules` or rely on a single fact are rejected. |
-| `E005` | `ERROR` | `NO_CONTRACTION` | Before every round $t$, $U_t \neq \emptyset$; after every round $t$, $U_{t+1} \subsetneq U_t$. Perjury zero-evidence links must contract $U_t$ via their own `establishes`; standalone `lemma` rounds are disallowed. |
-| `E006` | `ERROR` | `INCOMPLETE_CHECKMATE` | On every winning path through the final debate, the true culprit model is satisfiable ($\text{Sat}(\Gamma_T \cup \{\text{:- not } g.\})$) and no innocent escape world survives ($U_T = \emptyset$). |
+| `E005` | `ERROR` | `NO_CONTRACTION` | Before every round $t$, $U_t \neq \emptyset$; after every round $t$, $U_{t+1} \subsetneq U_t$. |
+| `E006` | `ERROR` | `INCOMPLETE_CHECKMATE` | On every winning path through the final debate, the true culprit model is satisfiable ($\text{Sat}(\Gamma_T \cup \{\text{:- not } g.\})$) and no innocent escape world survives ($U_T = \emptyset$), both on the board alone and with the cards collected at the start of the final debate. |
 | `E007` | `ERROR` | `SIMPLE_ELIMINATION` | When cards carry semantic `role` tags, `alibi` cards alone — and the union of all cards excluding `{trick, meta, negative}` — must **not** force the culprit: $\text{Sat}(B \cup E_{\text{non-trick}} \cup \{\text{:- } g.\})$. |
-| `E008` | `ERROR` | Missing Proof Witness | Every winning `zero_evidence` action (refute or agree) must attach a link-level or debate-level `followup` question. |
+| `E008` | `ERROR` | Missing Proof Witness | Every winning zero-evidence perjury refutation must attach a link-level or debate-level `followup` question. |
 | `E009` | `ERROR` | UI Button Side-Channel | Within any debate round, the count of links exposing an `agree` button must never be `1` (it must be `0` or $\ge 2$) so the UI never reveals the answer by button asymmetry. |
 | `E010` | `ERROR` | Context Conflict / Dual Hit | Winning proofs must never rely on an inconsistent context (Ex Falso), and on a single link the exact same card set must never simultaneously prove both `refute` and `agree`. |
 | `E011` | `ERROR` | `BULK_ALIBI_SWEEP` | (1) No single card used in a winning proof may eliminate $\ge 3$ surviving non-player suspects at once. (2) The final debate cannot be solved exclusively by `alibi`-role cards. |
+| `E012` | `ERROR` | `UNJUSTIFIED_PUBLICATION` | For every accepted proof, each published positive ground atom or integrity constraint must follow from the current board and the cards used by that proof. The board may be augmented with the single valid, consistent perjury event described above. |
 | `W001` | `WARN` | Cross-Round Agree Decoy | If any round has a winning `agree` move and non-agree rounds exist, at least one non-agree round should also expose dual `refute`/`agree` buttons so players cannot infer the round type from button presence. (Promoted to error with `--strict-warn`.) |

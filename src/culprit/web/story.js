@@ -235,7 +235,7 @@ async function storyAct(action) {
       await pauseClock();
       if (res.result === "combo_shift" && typeof music !== "undefined") music.pause();
       if (!state.finished) await showEvidenceSplash();
-    } else if (action.type === "pick" && ["correct", "zero_break", "zero_agree", "agree_correct"].includes(res.result)) {
+    } else if (action.type === "pick" && ["correct", "zero_break", "agree_correct"].includes(res.result)) {
       if (typeof music !== "undefined") music.pause();
       clearStage();
       if (state.step === "choosing") {
@@ -244,7 +244,7 @@ async function storyAct(action) {
       }
       const choice = before.choices.find((c) => c.word === action.word);
       const statement = storyStatement(choice.speaker || before.debate_speaker, choice);
-      const agree = res.result === "zero_agree" || res.result === "agree_correct";
+      const agree = res.result === "agree_correct";
       await shatterKeyword(`story:${before.debate_index}`, statement, action.word, agree);
     } else if (res.result === "correct" && action.type === "followup" && typeof music !== "undefined") {
       music.pause();

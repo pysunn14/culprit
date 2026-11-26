@@ -10,7 +10,7 @@ from pathlib import Path
 import clingo
 
 COUNTER_TYPES = {"뒤집기", "새 가능성", "증거"}
-WINNING_VERDICTS = {"break", "agree", "zero_break", "zero_agree"}
+WINNING_VERDICTS = {"break", "agree", "zero_break"}
 
 
 def solve(parts, cautious=False):
@@ -119,8 +119,8 @@ def _slo_round(story, raw_debate, debate_index, held, proven, fails, title_leaks
     declared = []
     actual = []
     for link, raw_link in zip(debate.links, raw_debate["links"], strict=True):
-        for mode, action, win, zero_win in (
-            ("refute", link, "break", "zero_break"), ("agree", link.agree, "agree", "zero_agree"),
+        for mode, action, win in (
+            ("refute", link, "break"), ("agree", link.agree, "agree"),
         ):
             if action is None:
                 continue
@@ -135,7 +135,7 @@ def _slo_round(story, raw_debate, debate_index, held, proven, fails, title_leaks
                 declared.append(link)
 
             if wins:
-                want = zero_win if action.zero_evidence else win
+                want = "zero_break" if action.zero_evidence else win
                 if verdict != want:
                     fails.append(f"{location}: 적힌 판정 {want}, 엔진 판정 {verdict}")
             elif mode == "refute":
@@ -401,9 +401,13 @@ def _evaluate(case, stage, v2, pack_dir, report, *, slo=False, strict_warn=False
     if slo:
         from culprit.story.lint import lint_story_slo
 
+        speaker_ids = None if pack is None else {
+            name: person.id for person in pack.people for name in (person.name, person.short_name)
+        }
         for err in lint_story_slo(
             lint_case, allow_intro_silver_bullet=allow_intro_silver_bullet,
             player_id=pack.table_setting.player if pack is not None else None,
+            speaker_ids=speaker_ids,
         ):
             diagnostic = f"{err.code} {err.location}: {err.message}"
             if err.severity == "WARN" and not strict_warn:

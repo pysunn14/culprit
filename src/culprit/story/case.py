@@ -49,6 +49,9 @@ class MapPin(BaseModel):
 
 
 CardRole = Literal["alibi", "trick", "meta", "negative", "context"]
+CardForm = Literal[
+    "testimony", "scene_observation", "object", "sign", "note", "envelope", "table", "log", "program", "photo", "video",
+]
 
 
 class Card(StoryData):
@@ -56,6 +59,7 @@ class Card(StoryData):
     text: str
     title: IntertitleText | None = Field(default=None, exclude_if=lambda title: title is None)
     kind: Literal["item", "place", "person", "record"] = "record"
+    form: CardForm | None = Field(default=None, exclude_if=lambda form: form is None)
     role: CardRole | None = None
     art: str | None = None
     subject: str | None = None
@@ -111,13 +115,21 @@ class Followup(StoryData):
         return self
 
 
-ProofMode = Literal["perjury", "lemma"]
+ProofMode = Literal["perjury"]
 
 
-def _validate_zero_evidence(zero_evidence: bool, mode: ProofMode | None, combo: Combo | None) -> None:
+def _validate_zero_evidence(
+    zero_evidence: bool, mode: str | None, *, has_combo: bool, agree: bool = False,
+) -> None:
+    if type(zero_evidence) is not bool:
+        raise ValueError("zero_evidence must be a boolean")
+    if agree and (zero_evidence or mode is not None):
+        raise ValueError("agree requires zero_evidence false and zero_evidence_mode null")
+    if mode is not None and mode != "perjury":
+        raise ValueError('zero_evidence_mode must be "perjury"')
     if zero_evidence != (mode is not None):
         raise ValueError("zero_evidence and zero_evidence_mode must be set together")
-    if zero_evidence and combo is not None:
+    if zero_evidence and has_combo:
         raise ValueError("zero_evidence cannot use a combo")
 
 
@@ -135,7 +147,9 @@ class AgreeAction(StoryData):
 
     @model_validator(mode="after")
     def validate_mode(self):
-        _validate_zero_evidence(self.zero_evidence, self.zero_evidence_mode, self.combo)
+        _validate_zero_evidence(
+            self.zero_evidence, self.zero_evidence_mode, has_combo=self.combo is not None, agree=True,
+        )
         return self
 
 
@@ -160,7 +174,7 @@ class Link(StoryData):
 
     @model_validator(mode="after")
     def validate_mode(self):
-        _validate_zero_evidence(self.zero_evidence, self.zero_evidence_mode, self.combo)
+        _validate_zero_evidence(self.zero_evidence, self.zero_evidence_mode, has_combo=self.combo is not None)
         return self
 
 
@@ -422,13 +436,14 @@ class StoryCase(CardExposureData):
             raise ValueError(f"scenario_art {self.scenario_art!r} has no image in the pack")
         people = pack.ids("person")
         for name, card in self.cards.items():
-            if card.kind == "item" and card.art is not None and pack.item_image_path(card.art) is None:
+            if card.art is not None and pack.item_image_path(card.art) is None:
                 raise ValueError(f"card {name!r} art {card.art!r} has no item image in the pack")
             if card.kind == "place" and card.subject is not None and card.subject not in rooms:
                 raise ValueError(f"card {name!r} subject {card.subject!r} is not a board room")
             if card.kind == "person" and card.subject is not None and card.subject not in people:
                 raise ValueError(f"card {name!r} subject {card.subject!r} is not a person in the pack")
-            if card.kind == "record" and card.speaker is not None and card.speaker not in people:
+            check_speaker = card.form == "testimony" or (card.kind == "record" and card.speaker is not None)
+            if check_speaker and card.speaker not in people:
                 raise ValueError(f"card {name!r} speaker {card.speaker!r} is not a person in the pack")
             if card.map_pin is not None:
                 if card.map_pin.room not in rooms:

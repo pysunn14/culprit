@@ -4,6 +4,7 @@ import json
 import pytest
 
 from culprit.story import judge, lint
+from culprit.story.case import StoryCase
 
 from .test_check_c2_v2 import PACK, logic, pack, trial
 from culprit.compiler.case_v2_checks import dialogue_fields, dialogue_findings
@@ -17,7 +18,7 @@ FOLLOWUP = {
 }
 
 
-def agree_round(case, *, combo=False, zero=False):
+def agree_round(case, *, combo=False):
     debate = case["debates"][0]
     link, decoy = debate["links"][:2]
     link.update(
@@ -35,21 +36,15 @@ def agree_round(case, *, combo=False, zero=False):
         case["rules"]["pair"] = {"asp": ":- clue(0), clue(1), mark(0,old)."}
         link["agree"]["combo"] = {"mode": "joint", "shift_by_card": {titles[0]: []}}
         debate["links"][2]["block"] = "lack"
-    if zero:
-        link["agree"].update(zero_evidence=True, zero_evidence_mode="lemma")
-        case["open"] = ":- not mark(0,new)."
     return debate, link, decoy
 
 
-@pytest.mark.parametrize(("mode", "followup_owner"), [("refute", "link"), ("agree", "debate")])
-def test_zero_evidence_checks_followup_and_uses_exact_verdict(logic, mode, followup_owner):
-    if mode == "agree":
-        debate, link, _ = agree_round(logic, zero=True)
-    else:
-        debate = logic["debates"][0]
-        link = debate["links"][0]
-        link.update(zero_evidence=True, zero_evidence_mode="lemma")
-        logic["open"] = ":- not mark(0,new)."
+@pytest.mark.parametrize("followup_owner", ["link", "debate"])
+def test_zero_evidence_perjury_checks_followup_and_uses_exact_verdict(logic, followup_owner):
+    debate = logic["debates"][0]
+    link = debate["links"][0]
+    link.update(zero_evidence=True, zero_evidence_mode="perjury")
+    logic["open"] = ":- not mark(0,new)."
     owner = link if followup_owner == "link" else debate
     owner["followup"] = deepcopy(FOLLOWUP)
     checks = {"stage": "logic", "v2": True, "pack_dir": PACK}
@@ -58,6 +53,28 @@ def test_zero_evidence_checks_followup_and_uses_exact_verdict(logic, mode, follo
     assert not any("카드 없이도 깨짐" in item or "적힌 판정" in item for item in failures)
     del owner["followup"]
     assert any(item.startswith("E008 ") for item in check_case(logic, **checks))
+
+
+@pytest.mark.parametrize(("mode", "proof_mode"), [("refute", "lemma"), ("agree", "perjury"), ("agree", "lemma")])
+def test_trial_input_rejects_unsupported_zero_evidence_actions(trial, mode, proof_mode):
+    debate = trial["debates"][0]
+    link = debate["links"][0]
+    if mode == "agree":
+        _, link, _ = agree_round(trial)
+    action = link if mode == "refute" else link["agree"]
+    action.update(zero_evidence=True, zero_evidence_mode=proof_mode)
+    trial["open"] = ":- not mark(0,new)."
+    link["followup"] = deepcopy(FOLLOWUP)
+
+    with pytest.raises(ValueError, match="zero_evidence"):
+        write_trial(trial, PACK, dry_run=True, slo=True)
+    trial["scenes"] = [{"title": "수사", "before_debate": 0, "lines": [[trial["player"], "수사"]],
+                         "pile": {"room": trial["table"]["start_room"]}}]
+    with pytest.raises(ValueError, match="zero_evidence"):
+        StoryCase.model_validate(trial)
+    findings = lint.lint_story_slo(trial)
+    location = f"debates[0].{link['word']}" + (".agree" if mode == "agree" else "")
+    assert any(finding.code == "E000" and finding.location.startswith(location) for finding in findings)
 
 
 @pytest.mark.parametrize("combo", [False, True])
@@ -126,6 +143,36 @@ def test_slo_warn_reporting_and_strict_mode(logic):
     assert all(item in strict_errors for item in warnings)
 
 
+def test_slo_passes_character_names_and_ids_from_pack(logic, pack, monkeypatch):
+    lint_arguments = []
+
+    def capture_lint(case, **kwargs):
+        lint_arguments.append(kwargs)
+        return []
+
+    monkeypatch.setattr(lint, "lint_story_slo", capture_lint)
+    assert check_case(logic, stage="logic", v2=True, pack_dir=PACK, slo=True) == []
+    received, = lint_arguments
+    assert received["player_id"] == pack.table_setting.player
+    assert received["speaker_ids"] == {
+        name: person.id for person in pack.people for name in (person.short_name, person.name)
+    }
+
+
+@pytest.mark.parametrize("matching_speaker", [True, False])
+def test_slo_checks_perjury_event_against_pack_speaker(logic, pack, matching_speaker):
+    winner, decoy, _ = logic["debates"][0]["links"]
+    speaker = (winner if matching_speaker else decoy)["speaker"]
+    person_id = next(person.id for person in pack.people if person.short_name == speaker)
+    logic["open"] = ":- not mark(0,new)."
+    winner.update(zero_evidence=True, zero_evidence_mode="perjury", followup=deepcopy(FOLLOWUP),
+                  establishes=[f"lied({person_id})."])
+
+    failures = check_case(logic, stage="logic", v2=True, pack_dir=PACK, slo=True)
+    publication = f"E012 debates[0].{winner['word']}.establishes[0]:"
+    assert any(item.startswith(publication) for item in failures) is not matching_speaker, failures
+
+
 def test_cli_warn_changes_exit_status_only_in_strict_mode(logic, monkeypatch, tmp_path, capsys):
     path = tmp_path / "logic.json"
     path.write_text(json.dumps(logic, ensure_ascii=False), encoding="utf-8")
@@ -161,7 +208,7 @@ def test_logic_stage_lints_planned_exposure_and_preserves_chronicle_gate(logic):
 
 
 @pytest.mark.parametrize(("kwarg", "message"), [
-    ("require_zero_evidence", r"zero_\* 반박 정답"),
+    ("require_zero_evidence", r"zero_perjury 반박 정답"),
     ("require_agree", r"agree_\* 동의 정답"),
 ])
 def test_write_trial_checks_required_mode_before_prompt(logic, kwarg, message):
@@ -171,15 +218,15 @@ def test_write_trial_checks_required_mode_before_prompt(logic, kwarg, message):
 
 @pytest.mark.parametrize(("mode", "combo", "zero"), [
     ("refute", True, False), ("refute", False, True),
-    ("agree", False, False), ("agree", True, False), ("agree", False, True),
+    ("agree", False, False), ("agree", True, False),
 ])
 def test_dialogue_paths_and_merge(trial, mode, combo, zero):
     debate = trial["debates"][0]
     link = debate["links"][0]
     if mode == "agree":
-        debate, link, _ = agree_round(trial, combo=combo, zero=zero)
+        debate, link, _ = agree_round(trial, combo=combo)
     elif zero:
-        link.update(zero_evidence=True, zero_evidence_mode="lemma")
+        link.update(zero_evidence=True, zero_evidence_mode="perjury")
     elif combo:
         link["combo"] = {"mode": "joint"}
     if mode == "refute":

@@ -15,6 +15,36 @@ LOG = "출입 기록"
 TICKET = "정산 전표"
 
 
+@pytest.mark.parametrize(("mode", "fields"), [
+    ("refute", {"zero_evidence": True, "zero_evidence_mode": "lemma"}),
+    ("refute", {"zero_evidence": True, "zero_evidence_mode": "other"}),
+    ("agree", {"zero_evidence": True, "zero_evidence_mode": "lemma"}),
+    ("agree", {"zero_evidence": True, "zero_evidence_mode": "perjury"}),
+    ("agree", {"zero_evidence": True}),
+    ("agree", {"zero_evidence_mode": "perjury"}),
+])
+def test_story_case_rejects_unsupported_cardless_actions(mode, fields):
+    data = load_story(STORY).model_dump()
+    link = data["debates"][0]["links"][0]
+    if mode == "agree":
+        link["agree"] = {"text": "동의", **fields}
+    else:
+        link.update(fields)
+
+    with pytest.raises(ValueError, match="zero_evidence"):
+        StoryCase.model_validate(data)
+
+
+def test_story_case_accepts_explicit_card_agreement_defaults():
+    data = load_story(STORY).model_dump()
+    data["debates"][0]["links"][0]["agree"] = {
+        "text": "동의", "zero_evidence": False, "zero_evidence_mode": None,
+    }
+    agree = StoryCase.model_validate(data).debates[0].links[0].agree
+    assert agree.zero_evidence is False
+    assert agree.zero_evidence_mode is None
+
+
 @pytest.mark.parametrize("source", [
     "scene", "debate", "right", "lead", "opening", "outro", "reveal", "bridge", "loop_lines", "speaker", "reactions",
 ])
@@ -58,15 +88,29 @@ def test_story_penalty_requires_a_nonnegative_integer(value):
 
 @pytest.mark.parametrize(("kind", "fields", "message"), [
     ("item", {"art": "missing"}, "art"),
+    ("place", {"art": "missing"}, "art"),
+    ("person", {"art": "missing"}, "art"),
+    ("record", {"art": "missing"}, "art"),
     ("place", {"subject": "missing"}, "room"),
     ("person", {"subject": "missing"}, "person"),
     ("record", {"speaker": "missing"}, "speaker"),
+    ("record", {"form": "testimony"}, "speaker"),
+    ("place", {"form": "testimony", "speaker": "missing"}, "speaker"),
+    ("record", {"form": "unknown"}, "form"),
 ])
 def test_story_cards_reject_unknown_pack_references(kind, fields, message):
     data = json.loads(STORY.read_text(encoding="utf-8"))
     data["cards"][LOG] = {"text": "단서", "asp": "", "kind": kind, **fields}
     with pytest.raises(ValueError, match=message):
         StoryCase.model_validate(data).validate_pack(load_pack(SAMPLE_PACK_DIR))
+
+
+def test_testimony_accepts_a_pack_speaker_independent_of_kind():
+    data = json.loads(STORY.read_bytes())
+    data["cards"][LOG].update(kind="place", form="testimony", speaker="n1")
+    case = StoryCase.model_validate(data)
+    case.validate_pack(load_pack(SAMPLE_PACK_DIR))
+    assert case.cards[LOG].form == "testimony"
 
 
 @pytest.mark.parametrize(("pin", "error"), [
@@ -236,5 +280,3 @@ def test_serve_refuses_story_with_no_start_lines(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(server, "serve", lambda *args: pytest.fail("served a story without start lines"))
     assert main(["serve", str(STORY), "--pack", str(pack_dir)]) == 1
     assert "table_setting.json" in (error := capsys.readouterr().err) and "start" in error
-
-

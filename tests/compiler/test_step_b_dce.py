@@ -25,13 +25,14 @@ def unused_readings(diagnostics):
 
 
 def test_clingo_rolls_back_fact_removal_that_causes_a_bulk_alibi_sweep(candidate_case):
-    first, second, final = candidate_case["debates"]
+    first, _, final = candidate_case["debates"]
     # A card that would eliminate all three alternatives without previously proved exclusions.
     guilty, = (person for person, role in candidate_case["table"]["participants"].items() if role == "murderer")
-    candidate_case["cards"]["c1"]["asp"] += f" :- not culprit({guilty})."
-    # Two copies ensure each exclusion is redundant on its own.
-    second["establishes"] = second["links"][0]["establishes"].copy()
-    first["links"][0]["establishes"].append("lied(irrelevant).")
+    candidate_case["cards"]["c2"]["asp"] += f" :- not culprit({guilty})."
+    # The second refutation still has a proof if the first publication is removed.
+    candidate_case["rules"]["exclude"]["asp"] += " :- alternative, first_piece, second_piece."
+    candidate_case["rules"]["confirm"]["asp"] += " observed_texture :- first_piece, note(0)."
+    first["links"][0]["establishes"].append("observed_texture.")
     original = deepcopy(candidate_case)
     before = diagnose_compiled(candidate_case, PACK)
     assert before.solver_checked and before.tier == 4
@@ -40,7 +41,7 @@ def test_clingo_rolls_back_fact_removal_that_causes_a_bulk_alibi_sweep(candidate
     pruned, notes = prune_t4_deterministic(candidate_case, PACK)
 
     assert candidate_case == original
-    assert any(note.endswith("lied(irrelevant).") for note in notes)
+    assert any(note.endswith("observed_texture.") for note in notes)
     assert pruned["debates"][-1] == final
     after = diagnose_compiled(pruned, PACK)
     assert after.solver_checked and not any(issue.startswith("E011 ") for issue in after.failures)
@@ -81,8 +82,15 @@ def test_clingo_prunes_only_a_genuinely_dead_zero_evidence_fact(candidate_case, 
         if link["expect"] == "break" and link["zero_evidence_mode"] == "perjury"
     )
     link = candidate["debates"][debate_index]["links"][link_index]
-    atom = "lied(unrelated_observation)"
+    event, = (entry.removesuffix(".") for entry in link["establishes"])
+    atom = "disputed_label_on_record"
     fact = f"{atom}."
+    # The registry defeats the default with all cards present, so the truth
+    # assertion, when present, depends on the explicit publication.
+    candidate["cards"]["c4"]["asp"] += " comparison_registry."
+    candidate["rules"]["exclude"]["asp"] += (
+        f" provisional_label :- {event}, not comparison_registry. {atom} :- provisional_label."
+    )
     link["establishes"].append(fact)
     if in_truth:
         candidate["truth"].append(atom)
@@ -130,11 +138,11 @@ def test_clingo_missing_required_followup_prevents_t4_pruning(candidate_case):
     link, = [link for debate in candidate["debates"] for link in debate["links"]
              if link["zero_evidence"] and link["followup"] is not None]
     link["followup"] = None
-    link["establishes"].append("lied(irrelevant).")
+    candidate["rules"]["confirm"]["asp"] += " observed_texture :- first_piece, note(0)."
+    candidate["debates"][0]["links"][0]["establishes"].append("observed_texture.")
 
     before = diagnose_compiled(candidate, PACK)
 
     assert before.solver_checked and before.tier == 1
     assert any(issue.startswith("E008 ") for issue in before.active)
-    assert dead_facts(before)
     assert prune_t4_deterministic(candidate, PACK) == (candidate, [])

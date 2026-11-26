@@ -352,8 +352,9 @@ def test_slo_flags_silver_bullets_and_accepts_chained_establishes(logic):
         "index(0..2). 1 { mark(I,old); mark(I,new) } 1 :- index(I). "
         "{ choice; extra }."
     )
+    chained["open"] = "clock_aligned."
     chained["rules"] = {
-        "r0": {"asp": ":- clue(0), mark(0,old)."},
+        "r0": {"asp": ":- clock_aligned, clue(0), mark(0,old)."},
         "r1": {"asp": ":- mark(0,new), clue(1), mark(1,old)."},
         "r2": {"asp": ":- mark(1,new), clue(2), mark(2,old)."},
         "vis": {"asp": "visible(I) :- mark(I,new)."},

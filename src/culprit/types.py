@@ -5,6 +5,8 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
+PENALTY_CAP = 3
+
 
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -26,7 +28,7 @@ class TrialConfig(_Strict):
     penalty_s: int
 
     def cost_s(self, nth: int) -> int:
-        return self.penalty_s * min(nth, 3)
+        return self.penalty_s * min(nth, PENALTY_CAP)
 
 
 class RuleKind(StrEnum):

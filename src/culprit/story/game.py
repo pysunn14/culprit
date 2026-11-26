@@ -382,12 +382,12 @@ class Game:
     def _select_word(self, link: Link, action: Link | AgreeAction, mode: PickMode) -> str:
         judgment = judge_action(self.case, link, self.cards, self.proven, mode)
         expected_win = action.expect == ("agree" if mode == "agree" else "break")
-        if (judgment in ("break", "agree", "zero_break", "zero_agree")) != expected_win:
+        if (judgment in ("break", "agree", "zero_break")) != expected_win:
             raise ActionError("The case's dialogue and solver disagree on the word's outcome.")
         if not expected_win:
             if action.rebuttal:
                 self._respond([Line(*pair) for pair in action.rebuttal], "retry")
-        elif action.zero_evidence:
+        elif judgment == "zero_break":
             followup = link.followup or self.debate.followup
             if followup is None:
                 raise ActionError("A zero-evidence move requires a follow-up question.")
@@ -554,7 +554,9 @@ class Game:
         entry = {"id": self.card_ids[key], "kind": card.kind, "name": title, "description": card.text}
         if title != key and title in self.case.cards:
             entry["card_key"] = key
-        if card.kind == "item" and card.art is not None:
+        if card.form is not None:
+            entry["form"] = card.form
+        if card.art is not None:
             entry["image"] = f"/items/{card.art}"
         if card.subject is not None:
             entry["subject"] = card.subject

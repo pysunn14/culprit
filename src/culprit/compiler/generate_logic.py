@@ -20,11 +20,14 @@ from .pipeline_support import (
     settings_for, string_enum, summarize_run_stats,
 )
 from .check_c2 import COUNTER_TYPES
+from .phase4_contracts import (
+    CARD_REF, COMPILE_PATCH_INSTRUCTIONS, T4_PATCH_INSTRUCTIONS, blueprint_contract, compile_contract,
+    compile_patch_schema, decode_logic, named_records, schema_failures, t4_patch_schema,
+)
 from .phase4_logic import (
-    BOOLEAN, BRIEFING_ID, CARD_ID, CARD_REF, COUNT, GLOSS_INSTRUCTIONS, T4_REPLACEMENT_LOCATIONS, Diagnostics,
-    action_requirement_failures, blueprint_contract, check_blueprint, compile_contract, debate_dead_fact,
+    T4_REPLACEMENT_LOCATIONS, Diagnostics, action_requirement_failures, check_blueprint, debate_dead_fact,
     diagnose_compiled, normalize_blueprint_card_ids, normalize_to_card_ids, prune_t4_deterministic,
-    schema_failures, survivor_worlds, t4_replacement_fields,
+    survivor_worlds, t4_replacement_fields,
 )
 from .skeleton import load_shape, read_json
 from .write_scenes import write_json
@@ -145,49 +148,6 @@ why_blocked와 break_note는 이후 대사를 쓰는 사람이 볼 짧은 근거
     return prompt, schema, context
 
 
-def named_records(rows, field):
-    if not isinstance(rows, list):
-        raise ValueError(f"{field} 레코드 배열 필요")
-    output = {}
-    for row in rows:
-        key = "title" if field == "cards" and isinstance(row, dict) and "id" not in row else "id"
-        if not isinstance(row, dict) or not isinstance(row.get(key), str) or not row[key].strip():
-            raise ValueError(f"{field}: 각 레코드는 {key}가 필요함")
-        if field == "cards" and key == "id" and not re.fullmatch(CARD_ID["pattern"], row[key]):
-            raise ValueError(f"cards: 올바른 카드 ID 필요 ({row[key]!r})")
-        if field == "cards" and (not isinstance(row.get("title"), str) or not row["title"].strip()):
-            raise ValueError("cards: 각 레코드는 표시 제목이 필요함")
-        if row[key] in output:
-            raise ValueError(f"{field}: 중복 {key} {row[key]!r}")
-        output[row[key]] = {name: value for name, value in row.items() if name != key}
-    return output
-
-
-def decode_logic(output, debate_count, *, scenario_emblems=(), slo=False):
-    required = {"title", "scenario_art", "player", "table", "briefing", "roles", "core", "open",
-                "rules", "readings", "truth", "cards", "debates"}
-    if slo:
-        required.update(("premise_glosses", "exposes_by_role", "chronicle"))
-    if not isinstance(output, dict) or set(output) != required:
-        actual = output.keys() if isinstance(output, dict) else set()
-        raise ValueError(f"설계도 키 누락 {sorted(required - actual)}, 여분 {sorted(actual - required)}")
-    case = {**output, **{key: named_records(output[key], key) for key in ("roles", "rules", "readings", "cards")}}
-    if not isinstance(case["debates"], list) or len(case["debates"]) != debate_count:
-        raise ValueError(f"토론 수 {debate_count}개 필요")
-    if list(case["table"]["participants"].values()).count("murderer") != 1:
-        raise ValueError("table.participants: 살인범 한 명 필요")
-    emblem = case["scenario_art"]
-    if scenario_emblems:
-        if not isinstance(emblem, str) or emblem not in scenario_emblems:
-            raise ValueError(f"scenario_art: 등록된 표지 문양 ID 하나 필요 (현재 {emblem!r})")
-    elif emblem is not None:
-        raise ValueError("scenario_art: null 필요")
-    if slo:
-        for key, value_field in (("premise_glosses", "gloss"), ("exposes_by_role", "exposes")):
-            case[key] = {name: value[value_field] for name, value in named_records(output[key], key).items()}
-    return case
-
-
 def generate_logic(
     pack_dir, debates=3, theme=None, *, settings=None, root=None, dry_run=False, slo=False,
     require_zero_evidence=False, require_agree=False, strict_warn=False, logic_effort="high", dialogue_effort="medium",
@@ -248,52 +208,6 @@ def cegis_diagnostics(output, schema, blueprint, compile_data, pack_dir, *, stri
         case, pack_dir, blueprint=blueprint, board=board, strict_warn=strict_warn,
         intro_slots=compile_data["intro_slots"], person_ids=(person["id"] for person in compile_data["people"]),
         verify=check_case,
-    )
-
-
-COMPILE_PATCH_INSTRUCTIONS = """컴파일 실패 위치와 검증 반례를 보고 필요한 설계도 조각만 수정한다. 허용된 필드만 반환한다.
-open과 truth 전체를 바꿀 때만 값을 넣고 유지할 때는 null을 쓴다. 배열은 변경이 없으면 빈 배열이다.
-rules_upsert, readings_upsert, cards_upsert에는 고칠 기존 ID 또는 새 ID의 완전한 레코드를 넣는다. 삭제는 rules_remove와 readings_remove에 ID를 쓴다. 카드 ID와 설계도 정답 패턴은 유지한다.
-debates_replace에는 바꿀 토론의 0부터 시작하는 index와 완전한 debate 레코드를 넣는다. 기존 토론 순서를 유지한다. 생존 세계가 주어지면 제시된 세계를 기각할 근거와 판정만 고친다."""
-
-T4_PATCH_INSTRUCTIONS = f"""T1–T3 검증을 통과한 사건의 T4 실패 목록에 나온 문제만 고친다.
-카드 제목은 정답 단어나 반론의 핵심어를 드러내지 않는 물건·기록 이름으로 쓴다. card_titles와 card_map_pins의 id에는 c1 같은 기존 카드 ID를 쓴다. map_pin에는 카드가 직접 확인한 말판 위치와 인물 ID만 둔다. 그런 위치가 없으면 null을 쓴다.
-exposes_by_role의 id는 card:c1 같은 기존 카드 참조다. roles_exposes의 id는 b1 같은 기존 briefing 역할 ID다. 각각 수정할 곳의 노출 원자 목록을 반환한다. 카드의 노출을 모두 지우려면 빈 exposes를 준다. b0에서 포석을 공개할 수 없고 b1·b2·b3은 각 2개, 도입 전체 4개 이하다.
-{GLOSS_INSTRUCTIONS} premise_glosses의 id에는 노출하는 ground atom을 쓴다. rule_scopes에서는 기존 규칙 ID의 common 및 requires만 바꿀 수 있다. 보편 규칙과 말판 공개 정보에만 common=true를 쓰고 사건 특수 규칙의 requires를 앞서 공개한다.
-readings, chronicle, briefing은 각각 failures에 해당 필드의 오류가 있어 replacement_fields에 이름이 포함된 경우에만 새 배열을 반환한다. 목록에 없거나 수정할 필요가 없으면 해당 배열에 null을 쓴다. 수정하지 않는 항목은 새 배열에도 그대로 둔다.
-readings는 T4 읽어 넣기 실패가 있을 때만 수정한다. 각 항목에 id와 asp를 쓰고 카드를 빼면 가능성 일부를 없애면서 각 카드 판정을 보존하는 제약을 하나 이상 남긴다.
-briefing.exposes 실패는 roles_exposes로 고친다. chronicle.after_card는 c1 같은 카드 ID다. 수정할 것이 없는 다른 배열은 비워 둔다.
-core, open, 규칙·카드의 ASP, debates와 증명 경로는 현재 상태로 고정한다."""
-
-
-def compile_patch_schema(compile_schema):
-    fields = compile_schema["properties"]
-    debates = fields["debates"]
-    return object_schema(
-        open=nullable(fields["open"]),
-        rules_upsert=array_schema(fields["rules"]["items"]), rules_remove=array_schema(TEXT),
-        readings_upsert=array_schema(fields["readings"]["items"]), readings_remove=array_schema(TEXT),
-        cards_upsert=array_schema(fields["cards"]["items"]),
-        debates_replace=array_schema(object_schema(index={**COUNT, "maximum": debates["maxItems"] - 1},
-                                                   debate=debates["items"])),
-        truth=nullable(fields["truth"]),
-    )
-
-
-def t4_patch_schema(compile_schema):
-    fields = compile_schema["properties"]
-    card = fields["cards"]["items"]["properties"]
-    reading_item = object_schema(id=TEXT, asp=TEXT)
-    return object_schema(
-        card_titles=array_schema(object_schema(id=CARD_ID, title=card["title"])),
-        card_map_pins=array_schema(object_schema(id=CARD_ID, map_pin=card["map_pin"])),
-        exposes_by_role=array_schema(object_schema(id=CARD_REF, exposes=array_schema(TEXT))),
-        roles_exposes=array_schema(object_schema(id={**TEXT, "pattern": f"^{BRIEFING_ID.pattern}$"},
-                                                 exposes=array_schema(TEXT))),
-        premise_glosses=fields["premise_glosses"],
-        rule_scopes=array_schema(object_schema(id=TEXT, common=BOOLEAN, requires=array_schema(TEXT))),
-        readings=nullable(array_schema(reading_item, 1)),
-        chronicle=nullable(fields["chronicle"]), briefing=nullable(fields["briefing"]),
     )
 
 

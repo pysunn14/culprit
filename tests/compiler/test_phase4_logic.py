@@ -9,6 +9,7 @@ from culprit.story.naf import NAF_TEMPLATES
 
 from culprit.compiler import generate_logic as synthesis
 from culprit.compiler import phase4_logic
+from culprit.compiler.phase4_contracts import mark_debate_lines
 from culprit.compiler.phase4_logic import Diagnostics, diagnostic_tier, normalize_to_card_ids, survivor_worlds
 from .test_check_c2_v2 import PACK, logic as base_logic, pack
 from .test_generate_pipeline import encode_logic
@@ -26,11 +27,16 @@ def contracts(base_logic):
     culprit = next(person for person, role in case["table"]["participants"].items() if role == "murderer")
     others = [person for person in case["table"]["participants"] if person not in {culprit, context["table"]["player"]}]
     alpha, beta, gamma = others[:3]
-    case["core"] = "1 { " + "; ".join(f"culprit({person})" for person in (alpha, beta, gamma, culprit)) + " } 1."
+    refuted = case["debates"][1]["links"][0]["speaker"]
+    speaker_id = next(person["id"] for person in context["people"] if person["short_name"] == refuted)
+    case["core"] = (
+        "1 { " + "; ".join(f"culprit({person})" for person in (alpha, beta, gamma, culprit)) + " } 1. { false_witness }."
+    )
     case["open"] = "known_time. known_voice."
     case["rules"] = {
         "joint": {"asp": f":- culprit({alpha}), trace(a), trace(b).", "common": False, "requires": ["known_time"]},
-        "perjury": {"asp": ":- false_witness, known_time, known_voice.", "common": False,
+        "perjury": {"asp": ":- false_witness, known_time, known_voice. "
+                           f":- culprit({beta}), lied({speaker_id}).", "common": False,
                     "requires": ["known_time", "known_voice"]},
         "agree": {"asp": f":- culprit({gamma}), trace(c).", "common": False, "requires": ["trace(c)"]},
         "one_place": {"asp": ":- at(P,R,T), at(P,S,T), R != S.", "common": True, "requires": []},
@@ -57,7 +63,7 @@ def contracts(base_logic):
                          establishes=[f":- culprit({alpha})."])
         elif pattern == "zero_perjury":
             first.update(claim=":- not false_witness.", zero_evidence=True, zero_evidence_mode="perjury",
-                         establishes=[f":- culprit({beta})."], followup={
+                         establishes=[f"lied({speaker_id})."], followup={
                              "prompt": "그 목격자는 누구인가?",
                              "options": [{"label": "첫 목격자", "person": alpha, "correct": True},
                                          {"label": "둘째 목격자", "person": beta, "correct": False}],
@@ -115,6 +121,7 @@ def contracts(base_logic):
 
 def encode(case):
     output = encode_logic(copy.deepcopy(case))
+    output["debates"] = mark_debate_lines(output["debates"])
     output["premise_glosses"] = [{"id": atom, "gloss": gloss} for atom, gloss in case["premise_glosses"].items()]
     output["exposes_by_role"] = [{"id": source, "exposes": list(atoms)}
                                  for source, atoms in case["exposes_by_role"].items()]
@@ -151,6 +158,50 @@ def compile_patch(**updates):
 def presentation_patch(**updates):
     return {"card_titles": [], "card_map_pins": [], "exposes_by_role": [], "roles_exposes": [],
             "premise_glosses": [], "rule_scopes": [], "readings": None, "chronicle": None, "briefing": None, **updates}
+
+
+@pytest.mark.parametrize("repair", [False, True], ids=["compile", "compile-patch"])
+def test_compile_prompts_define_what_a_winning_move_can_establish(repair):
+    if repair:
+        prompt = synthesis.COMPILE_PATCH_INSTRUCTIONS
+    else:
+        _, schema, context = synthesis.logic_contract(PACK)
+        prompt, _, _ = synthesis.compile_contract(schema, context)
+    assert "E012" in prompt
+    assert "정답 링크와 라운드의 establishes" in prompt
+    assert "Gamma_t" in prompt and "실제로 제출한 카드" in prompt
+    assert "공개 조건을 충족한 규칙" in prompt
+    assert "모든 안정 모델에서" in prompt
+    assert "제출하지 않은 카드" in prompt
+    assert "양의 ground atom과 무결성 제약" in prompt
+    assert "반박 정답 zero_perjury에서만" in prompt
+    assert "최대 한 개" in prompt
+    assert "lied, perjury, contradicted, false_claim, exposed_lie" in prompt
+    assert "첫 인수는 반박당한 고리의 화자 인물 ID" in prompt
+    assert "위증 원자를 추가한 문맥" in prompt
+    assert "동의 정답에는 카드를 제출한다" in prompt
+
+
+@pytest.mark.parametrize("repair", [False, True], ids=["compile", "compile-patch"])
+def test_compile_prompts_check_final_board_and_last_round_hand(repair):
+    if repair:
+        prompt = synthesis.COMPILE_PATCH_INSTRUCTIONS
+    else:
+        _, schema, context = synthesis.logic_contract(PACK)
+        prompt, _, _ = synthesis.compile_contract(schema, context)
+    assert "Gamma_T" in prompt
+    assert "H_{T-1}" in prompt
+    assert "마지막 토론 시작 때 실제로 보유한 카드" in prompt
+
+
+def test_unsupported_establishes_is_a_tier_one_compile_error():
+    location = "debates[0].기록.establishes[0]"
+    finding = f"E012 {location}: 제출한 카드에서 도출되지 않습니다."
+    report = Diagnostics(["E005 debates[0]: 수축", finding])
+    repair = synthesis.repair_context(report, None, None)
+    assert repair["tier"] == "T1"
+    assert repair["failures"] == [finding]
+    assert repair["locations"] == [location]
 
 
 def test_t4_readings_contract_allows_null_or_nonempty_id_asp_records(contracts):
@@ -210,6 +261,7 @@ def test_t4_applier_replaces_only_arrays_with_a_matching_t4_failure(contracts, f
     (1, {"has_followup": False}, "E008"),
     (1, {"pattern": "zero_lemma"}, "schema"),
     (2, {"pattern": "agree_zero_lemma"}, "schema"),
+    (2, {"pattern": "agree_zero_perjury"}, "schema"),
     (0, {"dual_button_count": 1}, "E009"),
     (0, {"dual_button_count": 0}, "W001"),
 ])
@@ -243,14 +295,14 @@ def test_blueprint_pack_display_chronicle_and_mandatory_mix(contracts):
     invalid["cards_plan"][0]["room"] = "missing_room"
     assert any("cards_plan[0].room" in issue for issue in synthesis.check_blueprint(invalid, schema))
     invalid = copy.deepcopy(blueprint)
-    invalid["cards_plan"][0].update(art=None, role="context", observation_summary="따라서 범인은 손님이다.")
+    invalid["cards_plan"][0].update(role="context", observation_summary="따라서 범인은 손님이다.")
     invalid["premises_plan"][0].update(source="card:c99", gloss="no translation")
     invalid["rounds_plan"][1]["pattern"] = "card"
     invalid["rounds_plan"][2]["pattern"] = "card"
     invalid["chronicle_plan"].reverse()
     invalid["chronicle_plan"][0]["summary"] = "수사  중"
     problems = synthesis.check_blueprint(invalid, schema, require_zero_evidence=True, require_agree=True)
-    for term in ("art", "observation_summary", "negative", "premises_plan[0].source", ".gloss", "zero_*",
+    for term in ("observation_summary", "negative", "premises_plan[0].source", ".gloss", "zero_perjury",
                  "agree_*", "오름차순", "수사 시점"):
         assert any(term in problem for problem in problems), (term, problems)
 
@@ -290,26 +342,72 @@ def test_clean_diagnostics_and_failure_tiers(contracts, monkeypatch):
     assert Diagnostics(["E006 case: escape"]).score < report.score
 
 
-def test_actual_clingo_worlds_include_cumulative_and_perjury_deltas(contracts):
+def test_actual_clingo_worlds_include_cumulative_and_perjury_deltas(contracts, pack):
     _, _, case, _, _, (alpha, beta, gamma, culprit) = contracts
-    case["debates"][1]["links"][0]["establishes"] = ["newly_stated."]
+    link = case["debates"][1]["links"][0]
+    speaker_ids = {person.short_name: person.id for person in pack.people}
+    unrelated_event = f"lied({speaker_ids[link['speaker']]},other_claim)."
+    link["establishes"] = [unrelated_event]
     case["debates"][2]["establishes"] = [f":- culprit({gamma})."]
-    findings = [f"{issue.code} {issue.location}: {issue.message}" for issue in lint_story_slo(case)
+    findings = [f"{issue.code} {issue.location}: {issue.message}" for issue in lint_story_slo(case, speaker_ids=speaker_ids)
                 if issue.code in {"E005", "E006"}]
     worlds = survivor_worlds(case, findings)
     word = case["debates"][1]["links"][0]["word"]
     for location in ("debates[1]", f"debates[1].{word}"):
         step, = worlds[location]
         assert step["proven_before"] == (f":- culprit({alpha}).",)
-        assert step["added"] == ("newly_stated.",)
+        assert step["added"] == (unrelated_event,)
         assert step["before"] == step["after"] == {
             "count": 2, "examples": sorted([(f"culprit({beta})",), (f"culprit({gamma})",)]),
         }
     assert worlds["case"] == [{
-        "proven": (f":- culprit({alpha}).", "newly_stated.", f":- culprit({gamma})."),
+        "proven": (f":- culprit({alpha}).", unrelated_event, f":- culprit({gamma})."),
         "count": 1, "examples": [(f"culprit({beta})",)],
+        "with_held_cards": {"count": 1, "examples": [(f"culprit({beta})",)]},
     }]
     assert all(f"culprit({culprit})" not in str(step) for step in worlds.values())
+
+
+def test_e006_repair_reports_escape_worlds_reopened_by_collected_cards():
+    ends_escape = ":- culprit(guest), not spare."
+    case = {
+        "core": "1 { culprit(guard); culprit(guest) } 1. { claim }.",
+        "rules": {"proof": {"asp": ":- claim, key. :- culprit(guest), key, not spare."}},
+        "cards": {"key": {"asp": "key."}, "spare": {"asp": "spare."}},
+        "table": {"participants": {"guard": "murderer", "guest": "citizen"}},
+        "debates": [{"links": [{"word": "단서", "expect": "break", "claim": ":- not claim.",
+                                "establishes": [ends_escape]}]}],
+    }
+    escape, = [issue for issue in lint_story_slo(case) if issue.code == "E006"]
+    assert "수집한 카드를 포함한 최종 문맥" in escape.message
+    report = Diagnostics([f"{escape.code} {escape.location}: {escape.message}"])
+    repair = synthesis.repair_context(report, None, case)
+    assert repair["survivor_worlds"]["case"] == [{
+        "proven": (ends_escape,), "count": 0, "examples": [],
+        "with_held_cards": {"count": 1, "examples": [("culprit(guest)",)]},
+    }]
+
+
+@pytest.mark.parametrize("late_reveal", [None, 1])
+def test_e006_repair_excludes_cards_missing_from_the_final_round_hand(late_reveal):
+    ends_escape = ":- culprit(guest), not spare."
+    case = {
+        "core": "1 { culprit(guard); culprit(guest) } 1. { claim }.",
+        "rules": {"proof": {"asp": ":- claim, key."}},
+        "cards": {"key": {"asp": "key."}, "spare": {"asp": "spare."}},
+        "table": {"participants": {"guard": "murderer", "guest": "citizen"}},
+        "debates": [{"links": [{"word": "단서", "expect": "break", "claim": ":- not claim.",
+                                "establishes": [ends_escape]}]}],
+        "scenes": [{"before_debate": 0, "reveals": ["key"]}],
+    }
+    if late_reveal is not None:
+        case["scenes"].append({"before_debate": late_reveal, "reveals": ["spare"]})
+
+    worlds = survivor_worlds(case, ["E006 case: 탈출 모델이 남았습니다."])
+    assert worlds["case"] == [{
+        "proven": (ends_escape,), "count": 0, "examples": [],
+        "with_held_cards": {"count": 0, "examples": []},
+    }]
 
 
 def test_compiler_repair_rolls_back_with_the_best_diagnostics_and_worlds(contracts, tmp_path, monkeypatch):
@@ -569,8 +667,16 @@ def test_valid_checker_cannot_hide_removed_blueprint_action_or_chronicle_copy(co
     assert any("설계도의 정답 패턴" in failure for failure in report.active)
     assert any("관찰 카드 복사" in failure for failure in report.failures)
     assert synthesis.action_requirement_failures(actual, require_zero_evidence=True, require_agree=True) == [
-        "zero_* 반박 정답 최소 하나 필요",
+        "zero_perjury 반박 정답 최소 하나 필요",
     ]
+
+
+def test_illegal_zero_evidence_actions_do_not_satisfy_action_requirements(contracts):
+    _, _, case, *_ = contracts
+    case["debates"][1]["links"][0]["zero_evidence_mode"] = "lemma"
+    case["debates"][2]["links"][0]["agree"].update(zero_evidence=True, zero_evidence_mode="perjury")
+    failures = synthesis.action_requirement_failures(case, require_zero_evidence=True, require_agree=True)
+    assert failures == ["zero_perjury 반박 정답 최소 하나 필요", "agree_* 동의 정답 최소 하나 필요"]
 
 
 def test_compile_rejects_core_without_detectable_culprit_even_without_zero_evidence(contracts, monkeypatch):
@@ -648,7 +754,8 @@ def test_intro_exposure_limits_preserve_boundaries_and_follow_roles(contracts, m
 
     case["briefing"].append("모임이 계속됐다.")
     case["roles"]["b4"] = {**case["roles"]["b0"], "exposes": ["seal_intact(gallery)"]}
-    _, report = synthesis.cegis_diagnostics(encode(case), schema, blueprint, data, PACK, strict_warn=True)
+    report = phase4_logic.diagnose_compiled(case, PACK, blueprint=blueprint, strict_warn=True,
+                                            verify=lambda *args, **kw: [])
     assert any("b0.exposes" in failure for failure in report.active)
 
 

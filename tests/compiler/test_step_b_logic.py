@@ -6,7 +6,9 @@ import pytest
 from culprit import llm
 
 from culprit.compiler import generate_logic as synthesis
-from culprit.compiler.phase4_logic import check_blueprint, check_compile, normalize_to_card_ids, schema_failures
+from culprit.compiler.phase4_contracts import ASP_QUERY, TEXT
+from culprit.compiler.phase4_logic import check_blueprint, normalize_to_card_ids, schema_failures
+from culprit.compiler.pipeline_support import nullable, object_schema, string_enum
 from .test_check_c2_v2 import PACK, logic as base_logic, pack
 from .test_phase4_logic import compile_patch, contracts, encode, presentation_patch
 
@@ -56,14 +58,13 @@ def test_new_card_titles_are_korean_across_model_contracts(contracts):
     assert any("card_titles[0].title" in error for error in schema_failures(patch, synthesis.t4_patch_schema(compile_schema)))
 
 
-def test_compile_link_and_agree_branches_enforce_zero_evidence(contracts):
+def test_compile_link_requires_perjury_mode_and_followup_for_zero_evidence(contracts):
     _, _, case, schema, *_ = contracts
     output = encode(case)
     assert schema_failures(output, schema) == []
     zero = output["debates"][1]["links"][0]
-    followup = zero["followup"]
     for field, invalid in [("combo", {"mode": "joint", "claim": None, "prompt": None}),
-                           ("zero_evidence_mode", None), ("followup", None)]:
+                           ("zero_evidence_mode", None), ("zero_evidence_mode", "lemma"), ("followup", None)]:
         original = zero[field]
         zero[field] = invalid
         assert any(f"debates[1].links[0].{field}" in failure for failure in schema_failures(output, schema))
@@ -71,17 +72,59 @@ def test_compile_link_and_agree_branches_enforce_zero_evidence(contracts):
     card_link = output["debates"][0]["links"][0]
     card_link["zero_evidence_mode"] = "perjury"
     assert any("debates[0].links[0].zero_evidence_mode" in error for error in schema_failures(output, schema))
-    card_link["zero_evidence_mode"] = None
 
+
+@pytest.mark.parametrize("proof_mode", ["perjury", "lemma"])
+def test_compile_rejects_zero_evidence_agreement(contracts, proof_mode):
+    _, _, case, schema, _, _ = contracts
+    output = encode(case)
     agree = output["debates"][2]["links"][0]["agree"]
-    agree.update(zero_evidence=True, zero_evidence_mode="perjury")
-    assert schema_failures(output, schema) == []
-    decoded = synthesis.decode_logic(output, 3, scenario_emblems=([case["scenario_art"]] if case["scenario_art"] else []), slo=True)
-    assert any(failure.startswith("E008 debates[2]") for failure in check_compile(decoded, None))
-    decoded["debates"][2]["followup"] = followup
-    assert not any(failure.startswith("E008 debates[2]") for failure in check_compile(decoded, None))
-    agree["combo"] = {"mode": "joint", "claim": None, "prompt": None}
-    assert any("debates[2].links[0].agree.combo" in error for error in schema_failures(output, schema))
+    agree.update(zero_evidence=True, zero_evidence_mode=proof_mode)
+    assert any("debates[2].links[0].agree.zero_evidence" in error for error in schema_failures(output, schema))
+
+
+def test_compile_exposes_a_single_nullable_combo_object(contracts):
+    _, _, _, schema, *_ = contracts
+    debate = schema["properties"]["debates"]["items"]["properties"]
+    _, ordinary_refute, winning_agree, _ = debate["links"]["items"]["anyOf"]
+    expected = nullable(object_schema(mode=string_enum(("shift", "joint")), claim=nullable(ASP_QUERY),
+                                      prompt=nullable(TEXT)))
+    assert ordinary_refute["properties"]["combo"] == expected
+    assert winning_agree["properties"]["agree"]["properties"]["combo"] == expected
+
+
+@pytest.mark.parametrize("in_agree", [False, True])
+@pytest.mark.parametrize(("combo", "diagnostic"), [
+    (None, None),
+    ({"mode": "joint", "claim": None, "prompt": None}, None),
+    ({"mode": "shift", "claim": ":- observed.", "prompt": "기록 확인"}, None),
+    ({"mode": "joint", "claim": ":- observed.", "prompt": None}, ".claim: joint combo must set claim=null"),
+    ({"mode": "shift", "claim": None, "prompt": None}, ".claim: shift combo requires claim"),
+    ({"mode": "shift", "claim": ":- 관찰.", "prompt": None}, ".claim: ASCII ASP 무결성 제약(:- ... .) 형식 불일치 (':- 관찰.')"),
+    ({"mode": "joint", "claim": None, "prompt": ""}, ".prompt: 문자열이 비어 있거나 너무 김"),
+    ({"mode": "unknown", "claim": None, "prompt": None}, ".mode: 허용 목록에 없는 값 'unknown'"),
+    ({"mode": "joint", "prompt": None}, ": 키 누락 ['claim'], 여분 []"),
+    ({"mode": "joint", "claim": None, "prompt": None, "extra": None}, ": 키 누락 [], 여분 ['extra']"),
+])
+def test_compile_and_patch_validate_combo_fields(contracts, in_agree, combo, diagnostic):
+    blueprint, _, case, schema, compile_data, _ = contracts
+    output = encode(case)
+    round_index = 2 if in_agree else 0
+    debate = output["debates"][round_index]
+    link = debate["links"][0]
+    owner = link["agree"] if in_agree else link
+    owner["combo"] = combo
+    patch = compile_patch(debates_replace=[{"index": round_index, "debate": debate}])
+    combo_path = "links[0].agree.combo" if in_agree else "links[0].combo"
+    patch_failures = schema_failures(patch, synthesis.compile_patch_schema(schema), "patch")
+    if diagnostic is None:
+        assert schema_failures(output, schema) == patch_failures == []
+        return
+    assert patch_failures == [f"schema patch.debates_replace[0].debate.{combo_path}{diagnostic}"]
+    compiled, report = synthesis.cegis_diagnostics(output, schema, blueprint, compile_data, PACK, strict_warn=True)
+    assert compiled is None
+    assert report.active == [f"schema output.debates[{round_index}].{combo_path}{diagnostic}"]
+    assert not report.solver_checked
 
 
 def test_decode_preserves_display_title_and_accepts_legacy_title_key(contracts):

@@ -28,7 +28,7 @@ Culprit treats a mystery trial as a **formal deductive program** over Answer Set
 flowchart LR
     Pack["Content Pack<br/>(board, cast, items)"] --> S1A["Stage 1A: Blueprint<br/>Cover-Up Loop IR"]
     S1A --> S1B["Stage 1B: ASP Compiler<br/>core, rules, cards, debates"]
-    S1B --> Lint["Clingo Verifier & Linter<br/>E000-E011, W001 (T1-T4)"]
+    S1B --> Lint["Clingo Verifier & Linter<br/>E000-E012, W001 (T1-T4)"]
     Lint -->|"T1-T3: counterexamples<br/>& surviving worlds"| LPatch["Localized Logic Patch<br/>(fallback: full recompile)"]
     LPatch --> Lint
     Lint -->|"T4: dead facts /<br/>surface metadata"| DCE["Deterministic DCE +<br/>Logic-Frozen Surface Patch"]
@@ -48,8 +48,8 @@ flowchart LR
    - Unifies `[Refute]` and `[Agree]` actions under a single consistency-guarded ASP semantics (`Consistent(\Gamma_t \cup e)` prevents Ex Falso explosions), supporting single-card proofs, two-card `shift`/`joint` combos, `zero_evidence` perjury with mandatory Proof Witness `followup` questions, and Negation-as-Failure (NAF) non-monotonic defaults (`src/culprit/story/naf.py`).
    - See [docs/formal-semantics.md](docs/formal-semantics.md).
 
-2. **Static & Semantic Fairness Linter (`E000`–`E011`, `W001`)**
-   - Performs solver-backed checks over every winning proof path: global consistency (`E000`), silver-bullet and minimal-unsatisfiable-subset (MUS) depth floors (`E001`, `E004`), liveness-aware dead-fact detection (`E002`), player visibility scope $V_t$ and `common=false` rule prerequisites (`E003`), strict round-by-round escape-world contraction (`E005`), unique-culprit checkmate (`E006`), non-alibi trick necessity (`E007`), zero-evidence proof witness (`E008`), UI button side-channel checks (`E009`, `W001`), Ex Falso and refute/agree conflict detection (`E010`), and bulk alibi sweep / pure-alibi finale bans (`E011`).
+2. **Static & Semantic Fairness Linter (`E000`–`E012`, `W001`)**
+   - Performs solver-backed checks over every winning proof path: global consistency (`E000`), silver-bullet and minimal-unsatisfiable-subset (MUS) depth floors (`E001`, `E004`), liveness-aware dead-fact detection (`E002`), player visibility scope $V_t$ and `common=false` rule prerequisites (`E003`), strict round-by-round escape-world contraction (`E005`), unique-culprit checkmate (`E006`), non-alibi trick necessity (`E007`), zero-evidence proof witness (`E008`), UI button side-channel checks (`E009`, `W001`), Ex Falso and refute/agree conflict detection (`E010`), bulk alibi sweep / pure-alibi finale bans (`E011`), and proof-by-proof publication justification (`E012`).
 
 3. **Two-Stage IR Lowering & Tiered Clingo CEGIS**
    - Decouples high-level causal mystery design (**Stage 1A**: Cover-Up Loop blueprint with explicit threats, cover-up operators, meta-evidence, and negative-evidence expectations) from ASP compilation (**Stage 1B**).
@@ -139,7 +139,7 @@ uv run culprit generate \
 
 | Command | Purpose |
 | --- | --- |
-| `culprit verify <case.json> --pack <pack> [--stage logic\|full] [--v2] [--slo] [--strict-warn]` | Validate schema, pack bindings, ASP adjudications, and (with `--slo`) all `E000`–`E011` fairness invariants. |
+| `culprit verify <case.json> --pack <pack> [--stage logic\|full] [--v2] [--slo] [--strict-warn]` | Validate schema, pack bindings, ASP adjudications, and (with `--slo`) all `E000`–`E012` fairness invariants. |
 | `culprit generate --pack <pack> --out <out.json> [--debates N] [--theme TEXT] [--slo] [--require-zero-evidence] [--require-agree] [--stop-after logic\|trial\|scenes]` | Run the end-to-end synthesis pipeline (or resume via `--from-logic` / `--from-trial`). Automatically writes per-stage token and latency metrics to `stats.json` in the run directory. |
 | `culprit rewrite-trial <case.json> --pack <pack> --out <out.json> [--only-path ...] [--list-paths] [--note TEXT]` | Regenerate all or selected trial dialogue paths while keeping logic, ASP, and verdicts frozen. |
 | `culprit rewrite-scenes <case.json> --pack <pack> --out <out.json> [--only ...] [--only-slot ...] [--list-slots] [--note TEXT]` | Regenerate all or selected investigation scenes (`slot_id`, `scene:N`, or `card:cK`) while preserving card reveals and exposure invariants. |
@@ -162,18 +162,21 @@ All synthesis and rewrite commands share a stateless, tool-free structured-outpu
 
 ```text
 culprit/
+├── benchmarks/        # RQ1–RQ4 benchmarks and frozen JSON results
+├── formal/             # Lean 4.36.0 mechanization and theorem axiom audit
+├── paper/              # Future home of the technical report PDF
 ├── content/
 │   ├── sample/          # Neutral 6-room mansion pack + verified playable story.json
 │   └── manor/           # Neutral 11-room manor pack for multi-round synthesis
 ├── docs/
-│   ├── formal-semantics.md  # ASP world model, RFC-002 semantics, E000-E011 spec
+│   ├── formal-semantics.md  # ASP world model, RFC-002 semantics, E000-E012 spec
 │   └── compiler-cegis.md    # Stage 1A/1B IR, tiered CEGIS, DCE & phase-separated repair
 ├── scripts/
 │   └── audit_release.py     # Deterministic release hygiene & Git object auditor
 ├── src/culprit/
 │   ├── story/           # Clingo adjudicator (judge.py), fairness linter (lint.py),
 │   │                    # NAF templates (naf.py), Pydantic case schema (case.py),
-│   │                    # state machine (game.py), chronicle & library
+│   │                    # state machine (game.py), and difficulty analysis (difficulty.py)
 │   ├── compiler/        # Stage 1A/1B synthesis (phase4_logic.py, generate_logic.py),
 │   │                    # verifier (check_c2.py), trial & scene writers, playthrough
 │   ├── web/             # Browser UI (static JS/CSS/HTML; zero game logic in client)
@@ -186,9 +189,15 @@ culprit/
 
 ---
 
+## Verification Artifacts
+
+- The Lean 4.36.0 mechanization spans 1,362 lines of Lean source and audits the axiom dependencies of 21 theorems. [Lean source](formal/)
+- The RQ1–RQ4 benchmarks include reproduction commands and frozen JSON results. [Benchmarks](benchmarks/)
+- The technical report PDF will be published after final manuscript revisions. [Paper](paper/)
+
 ## Documentation
 
-- [**Formal Semantics & Fairness Invariants**](docs/formal-semantics.md) — Answer-set contraction model, `[Refute]` / `[Agree]` / `zero_evidence` / combo / NAF semantics, and exact formal definitions of `E000`–`E011` and `W001`.
+- [**Formal Semantics & Fairness Invariants**](docs/formal-semantics.md) — Answer-set contraction model, `[Refute]` / `[Agree]` / `zero_evidence` / combo / NAF semantics, and exact formal definitions of `E000`–`E012` and `W001`.
 - [**Two-Stage Compiler & Tiered CEGIS Architecture**](docs/compiler-cegis.md) — Cover-Up Loop IR (`1A` → `1B`), Grammar-vs.-Solver separation, tiered diagnostics (`T1`–`T4`), Clingo counterexample extraction, deterministic DCE, and logic-frozen repair.
 
 ---

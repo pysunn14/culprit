@@ -242,6 +242,7 @@ def test_lint_story_slo_catches_e002_dead_fact():
     # Case A: extra unused fact in Debate 0 establishes -> E002 on that specific fact index.
     data = _chained_case_data()
     data["debates"][0]["establishes"].append("unused_marker.")
+    data["cards"]["출입 기록"]["asp"] += " unused_marker."
     errors = lint_story_slo(StoryCase.model_validate(data), allow_intro_silver_bullet=True)
     assert [(e.code, e.location) for e in errors] == [("E002", "debates[0].establishes[1]")]
 
@@ -605,5 +606,124 @@ def test_naf_templates_and_hard_fact_contamination_guard():
     naf_claim["scenes"][1]["exposes"].append("alibi_claimed(p3,2020)")
     assert lint_story_slo(StoryCase.model_validate(naf_claim), allow_intro_silver_bullet=True) == []
 
+
+def _publication_case_data():
+    return {
+        "core": "{ culprit(p3) }.",
+        "rules": {"joint": {"asp": "a :- x, y."}},
+        "cards": {
+            "c1": {"asp": "x."},
+            "c2": {"asp": "y."},
+            "other": {"asp": "held_only."},
+        },
+        "debates": [{"links": [{
+            "word": "단서", "claim": ":- a.", "expect": "break", "combo": {"mode": "joint"},
+        }]}],
+    }
+
+
+def test_lint_publication_requires_justification_for_each_winning_proof():
+    data = _publication_case_data()
+    debate = data["debates"][0]
+    debate["establishes"] = ["culprit(p3).", "held_only."]
+    assert {(e.code, e.location) for e in lint_story_slo(data)} == {
+        ("E012", "debates[0].establishes[0]"),
+        ("E012", "debates[0].establishes[1]"),
+    }
+
+    debate["establishes"] = ["x."]
+    assert lint_story_slo(data) == []
+    data["cards"].update(c3={"asp": "z."}, c4={"asp": "w."})
+    data["rules"]["alternative"] = {"asp": "a :- z, w."}
+    assert {(e.code, e.location) for e in lint_story_slo(data)} == {
+        ("E012", "debates[0].establishes[0]"),
+    }
+
+
+def test_lint_publication_accepts_entailed_facts_and_integrity_constraints():
+    data = _publication_case_data()
+    data["rules"]["joint"]["asp"] += " :- a, culprit(p3)."
+    data["core"] += " __publication_violation."
+    data["debates"][0]["links"][0]["establishes"] = [
+        "a. :- culprit(p3).",
+        ":- culprit(P), P = p3.",
+    ]
+    assert lint_story_slo(data) == []
+
+
+def test_lint_publication_rejects_statements_other_than_ground_atoms_and_constraints():
+    data = _publication_case_data()
+    invalid = [
+        "-negated.", "variable(X).", "left; right.", "{ chosen }.",
+        "pooled(one;two).", "ranged(1..2).", "derived :- a.", "#program base.", "#show a/0.", "#include <incmode>.",
+    ]
+    data["debates"][0]["establishes"] = invalid
+    assert {(e.code, e.location) for e in lint_story_slo(data)} >= {
+        ("E012", f"debates[0].establishes[{index}]") for index in range(len(invalid))
+    }
+
+
+def test_lint_locked_study_uses_two_cards_to_defeat_the_default():
+    data = {
+        "core": "",
+        "open": "door_locked(study).",
+        "rules": {
+            "default": {"asp": "appears_locked(R) :- door_locked(R), not key_trick_proven(R)."},
+            "trick": {"asp": "key_trick_proven(R) :- thread_found(R), spare_key_found(R)."},
+        },
+        "cards": {"c1": {"asp": "thread_found(study)."}, "c2": {"asp": "spare_key_found(study)."}},
+        "debates": [{"links": [{
+            "word": "밀실", "claim": ":- not appears_locked(study).",
+            "expect": "break", "combo": {"mode": "joint"},
+        }]}],
+    }
+    assert lint_story_slo(data) == []
+    del data["debates"][0]["links"][0]["combo"]
+    data["cards"]["c1"]["asp"] = "key_trick_proven(study)."
+    assert {(e.code, e.location) for e in lint_story_slo(data)} >= {
+        ("E004", "debates[0].밀실"),
+    }
+
+
+def test_lint_replays_proofs_without_redundant_unexposed_open_facts():
+    data = {
+        "core": "{ claim }.",
+        "open": "h1. h2.",
+        "rules": {"clues": {"asp": ":- e, h1, claim. :- e, h2, claim."}},
+        "cards": {"c1": {"asp": "e."}},
+        "scenes": [{"reveals": ["c1"]}],
+        "debates": [{"links": [{"word": "증언", "claim": ":- not claim.", "expect": "break"}]}],
+    }
+    errors = [e for e in lint_story_slo(data, allow_intro_silver_bullet=True) if e.code == "E003"]
+    assert len(errors) == 1
+    assert errors[0].location == "debates[0].증언"
+    assert "h1" in errors[0].message and "h2" in errors[0].message
+
+    data["cards"]["c2"] = {"asp": "e2."}
+    data["scenes"][0]["reveals"].append("c2")
+    data["rules"]["clues"]["asp"] += " :- e2, h1, claim."
+    errors = [e for e in lint_story_slo(data, allow_intro_silver_bullet=True) if e.code == "E003"]
+    assert len(errors) == 2
+    assert sum("h2" in error.message for error in errors) == 1
+
+
+def test_lint_replays_final_shift_even_without_rfc002():
+    data = {
+        "core": "",
+        "open": "shield.",
+        "rules": {"shift": {
+            "asp": "claim :- not x. claim :- y, not shield. fallback :- x, not y.",
+        }},
+        "cards": {"c1": {"asp": "x."}, "c2": {"asp": "y."}},
+        "scenes": [{"reveals": ["c1", "c2"]}],
+        "debates": [{"links": [{
+            "word": "증언", "claim": ":- not claim.", "expect": "break",
+            "combo": {"mode": "shift", "claim": ":- not fallback."},
+        }]}],
+    }
+    errors = [e for e in lint_story_slo(data) if e.code == "E003"]
+    assert len(errors) == 1
+    assert errors[0].location == "debates[0].증언"
+    assert "shield" in errors[0].message
 
 

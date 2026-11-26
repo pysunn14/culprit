@@ -15,6 +15,12 @@ from pathlib import Path, PurePosixPath
 TEXT_SUFFIXES = {".css", ".html", ".js", ".json", ".lock", ".md", ".py", ".toml", ".txt"}
 ROOT_FILES = {".gitignore", "LICENSE", "README.md", "README.ko.md", "pyproject.toml", "uv.lock"}
 TEXT_ROOTS = {"docs", "scripts", "src", "tests"}
+ARTIFACT_TEXT_SUFFIXES = {
+    "formal": {".lean", ".toml", ".json"},
+    "benchmarks": {".py", ".json", ".md"},
+    "paper": {".md"},
+}
+LEAN_BUILD_DIR = PurePosixPath("formal/.lake")
 WEB_ROOT = PurePosixPath("src/culprit/web")
 WEB_ICONS = {
     "apple-touch-icon.png", "icon-16.png", "icon-32.png", "icon-192.png",
@@ -22,7 +28,7 @@ WEB_ICONS = {
 }
 PACK_NAMES = {"sample", "manor"}
 PACK_IMAGES = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
-PRIVATE_DIRS = {".aws", ".codex", ".git", ".local", ".state", ".venv", "__pycache__", "outputs"}
+PRIVATE_DIRS = {".aws", ".codex", ".git", ".lake", ".local", ".state", ".venv", "__pycache__", "outputs"}
 GENERATED_FILES = {"events.jsonl", "request_payload.json", "result.json", "stats.json", "stderr.txt"}
 PERSONAL_DOMAINS = {
     "gmail.com", "googlemail.com", "hotmail.com", "outlook.com",
@@ -93,6 +99,8 @@ def git_entries(repo: Path, *command: str) -> list[tuple[str, str, str]]:
 
 
 def binary_matches(suffix: str, data: bytes) -> bool:
+    if suffix == ".pdf":
+        return data.startswith(b"%PDF-")
     if suffix == ".png":
         return data.startswith(b"\x89PNG\r\n\x1a\n")
     if suffix in {".jpg", ".jpeg"}:
@@ -114,6 +122,14 @@ def allowed_type(name: str) -> str | None:
         return None
     if name in ROOT_FILES:
         return "text"
+    if path == PurePosixPath("formal/lean-toolchain"):
+        return "text"
+    if len(path.parts) >= 2:
+        root = path.parts[0]
+        if path.suffix in ARTIFACT_TEXT_SUFFIXES.get(root, ()):
+            return "text"
+        if root == "paper" and path.suffix == ".pdf":
+            return ".pdf"
     is_pack = len(path.parts) >= 3 and path.parts[0] == "content" and path.parts[1] in PACK_NAMES
     if path == WEB_ROOT / "fonts/Galmuri14.woff2":
         return path.suffix
@@ -162,9 +178,13 @@ def audit(repo: Path, denylist: Path | None, require_single_commit: bool) -> tup
     if not repo.is_dir():
         raise ValueError("Repository directory does not exist")
     names = set()
+    lean_build = repo / LEAN_BUILD_DIR
     for directory, dirs, files in os.walk(repo):
         if Path(directory) == repo and ".git" in dirs:
             dirs.remove(".git")
+        if Path(directory) == lean_build.parent and lean_build.name in dirs and not lean_build.is_symlink():
+            # Generated builds are skipped on disk. Any indexed or historical entry is still rejected.
+            dirs.remove(lean_build.name)
         for leaf in (*files, *(name for name in dirs if (Path(directory) / name).is_symlink())):
             path = (Path(directory) / leaf).relative_to(repo).as_posix()
             if path != ".git":

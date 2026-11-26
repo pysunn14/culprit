@@ -273,13 +273,10 @@ async function transition({ tracks = full, from, to, action, result, effect, fin
     await transition({ tracks, from: "suspense", to: "deduction", action: pick, result: "correct", effect: "shatter" });
   }
   const zeroRefute = { ...pick, card: null, mode: "refute" };
-  const zeroAgree = { ...pick, card: null, mode: "agree" };
   await transition({ from: "trial", to: "suspense", action: zeroRefute,
     result: "zero_break", effect: "shatter", followup: true });
-  await transition({ from: "trial", to: "suspense", action: zeroAgree,
-    result: "zero_agree", effect: "agree", followup: true });
   expiresOnPause = true;
-  await transition({ from: "trial", to: "suspense", action: zeroAgree, result: "zero_agree", followup: true });
+  await transition({ from: "trial", to: "suspense", action: zeroRefute, result: "zero_break", followup: true });
   expiresOnPause = false;
   await transition({ from: "suspense", to: "deduction", action: { ...pick, mode: "agree" },
     result: "agree_correct", effect: "agree" });

@@ -16,6 +16,7 @@ from culprit.compiler import generate_logic
 from culprit.compiler import write_scenes
 from culprit.compiler import write_trial
 from culprit.compiler.case_v2_checks import dialogue_fields
+from culprit.compiler.phase4_contracts import mark_debate_lines
 from culprit.compiler.phase4_logic import normalize_to_card_ids
 from culprit.compiler.pipeline_support import check_case
 from culprit.compiler.scene_check import check_scenes
@@ -323,30 +324,23 @@ def record_game_actions(monkeypatch):
     return actions
 
 
-@pytest.mark.parametrize("zero_mode", ["refute", "agree"])
-def test_playthrough_uses_cumulative_facts_and_accepts_zero_and_card_agreement(generated, pack, monkeypatch, zero_mode):
+def test_playthrough_uses_cumulative_facts_and_accepts_perjury_and_card_agreement(generated, pack, monkeypatch):
     case, _, _, _, _ = generated
     first, second, last = [debate["links"][0] for debate in case["debates"]]
     first["establishes"] = ["known_before_second."]
-    proof = {"zero_evidence": True, "right": second["right"]}
     followup = {
         "prompt": "앞에서 무엇을 확인했지?", "options": [
             {"label": "아직 모른다"}, {"label": "기록을 확인했다", "correct": True},
         ],
     }
-    if zero_mode == "refute":
-        second.update(**proof, zero_evidence_mode="perjury", followup=followup)
-        case["rules"]["proved"] = {"asp": ":- known_before_second, mark(1,old)."}
-    else:
-        second.update(expect="block", agree={"text": "기록에 동의해.", "expect": "agree",
-                                             "holds": ["known_before_second"], "zero_evidence_mode": "lemma", **proof})
-        case["debates"][1]["followup"] = followup
+    second.update(zero_evidence=True, zero_evidence_mode="perjury", followup=followup)
+    case["rules"]["proved"] = {"asp": ":- known_before_second, mark(1,old)."}
     last.update(expect="block", agree={"text": "관찰에 동의해.", "expect": "agree", "holds": ["mark(2,new)"]})
     actions = record_game_actions(monkeypatch)
     result = generate_case.playthrough(StoryCase.model_validate(case), pack)
     assert result["status"] is Status.WON and result["remaining_ms"] == result["budget_ms"]
     assert [verdict for action, verdict, _ in actions if action["type"] in {"pick", "followup"}] == [
-        "break", "correct", "zero_break" if zero_mode == "refute" else "zero_agree", "correct",
+        "break", "correct", "zero_break", "correct",
         "agree", "agree_correct",
     ]
     assert all(penalty == 0 for _, _, penalty in actions)
@@ -406,17 +400,25 @@ def mixed_logic(logic):
     _, _, context = generate_logic.logic_contract(PACK)
     first, second, third = [person for person, role in case["table"]["participants"].items()
                             if role == "citizen" and person != context["table"]["player"]]
+    refuted = case["debates"][1]["links"][0]["speaker"]
+    speaker_id = next(person["id"] for person in context["people"] if person["short_name"] == refuted)
+    perjury_event = f"lied({speaker_id})"
     case["core"] = (
         "{ verified; alternative; final_claim; decoy; decoy_two; decoy_three; extra }. "
         f"1 {{ culprit({guilty}); culprit({first}); culprit({second}); culprit({third}) }} 1."
     )
     case["open"] = "first_piece. second_piece."
     case["rules"] = {
-        "confirm": {"asp": "verified :- first_piece, second_piece.", "common": False,
+        "confirm": {"asp": "verified :- first_piece, second_piece, note(0).",
+                    "common": False,
                     "requires": ["first_piece", "second_piece"]},
-        "exclude": {"asp": f":- alternative, first_piece, not culprit({first}).", "common": False,
+        "clock": {"asp": f":- culprit({first}), first_piece, note(0).", "common": False,
+                  "requires": ["first_piece"]},
+        "exclude": {"asp": f":- alternative, first_piece, not culprit({first}). "
+                           f":- culprit({second}), {perjury_event}.", "common": False,
                     "requires": ["first_piece"]},
-        "join": {"asp": f":- final_claim, not culprit({second}), note(0), note(1), first_piece.", "common": False,
+        "join": {"asp": f":- final_claim, not culprit({second}), note(0), note(1), first_piece. "
+                        f":- culprit({third}), not culprit({second}), note(0), note(1), first_piece.", "common": False,
                  "requires": ["first_piece"]},
     }
     case["truth"] = [f"culprit({guilty})"]
@@ -458,11 +460,10 @@ def mixed_logic(logic):
             winning.update(combo={"mode": "joint", "claim": None, "prompt": None}, establishes=[f":- culprit({third})."])
             debate["followup"] = None
         elif i == 1:
-            winning.update(zero_evidence=True, zero_evidence_mode="perjury", establishes=[f":- culprit({second})."],
+            winning.update(zero_evidence=True, zero_evidence_mode="perjury", establishes=[f"{perjury_event}."],
                            followup=debate["followup"])
             debate["followup"] = None
         else:
-            winning["agree"].update(zero_evidence=True, zero_evidence_mode="perjury")
             winning["establishes"] = [f":- culprit({first})."]
     assert check_case(case, stage="logic", v2=True, pack_dir=PACK, slo=True, strict_warn=True) == []
     return case
@@ -513,11 +514,12 @@ def phase4_responses(case):
              "establishes_summary": "두 시계의 상태를 확인했다.", "pattern": pattern,
              "has_followup": bool(debate.get("followup") or debate["links"][0].get("followup")), "dual_button_count": 2,
              "red_words_plan": [link["word"] for link in debate["links"]]}
-            for debate, pattern in zip(case["debates"], ("agree_zero_perjury", "zero_perjury", "combo_joint"), strict=True)
+            for debate, pattern in zip(case["debates"], ("agree_card", "zero_perjury", "combo_joint"), strict=True)
         ],
         "chronicle_plan": [{key: entry[key] for key in ("time", "place", "summary")} for entry in case["chronicle"]],
     }
     compiled = encode_logic(case)
+    compiled["debates"] = mark_debate_lines(compiled["debates"])
     compiled["premise_glosses"] = [{"id": atom, "gloss": gloss} for atom, gloss in case["premise_glosses"].items()]
     compiled["exposes_by_role"] = [{"id": source, "exposes": atoms} for source, atoms in case["exposes_by_role"].items()]
     patch = {
@@ -554,7 +556,7 @@ def test_slo_compile_repair_identifies_the_invalid_asp_field(mixed_logic, keys, 
 @pytest.mark.parametrize("resumed", [False, True])
 def test_slo_pipeline_uses_finalized_logic_and_wins(tmp_path, mixed_logic, mixed_trial, pack, monkeypatch, capsys, resumed):
     flags = ["--slo", "--strict-warn", "--require-zero-evidence", "--require-agree"]
-    args = [*cli(tmp_path), *flags]
+    args = [*cli(tmp_path, generation=not resumed), *flags]
     expected_stages = ["trial", "intro-discovery", "investigation-1", "investigation-2"]
     if resumed:
         source = tmp_path / "compiled-logic.json"
@@ -604,7 +606,7 @@ def test_slo_pipeline_uses_finalized_logic_and_wins(tmp_path, mixed_logic, mixed
     card_scene = next(scene for scene in out["scenes"] if card_key in scene["reveals"])
     assert card_scene["exposes"] == out["exposes_by_role"][f"card:{card_key}"]
     assert [result for move, result, _ in moves if move["type"] in {"pick", "followup"}] == [
-        "zero_agree", "correct", "zero_break", "correct", "break", "combo_shift", "correct",
+        "agree", "agree_correct", "correct", "zero_break", "correct", "break", "combo_shift", "correct",
     ]
     presented = [move["card"] for move, _, _ in moves if move["type"] == "pick" and move["card"] is not None]
     assert set(presented) == set(list(mixed_logic["cards"])[:2])

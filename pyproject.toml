@@ -24,5 +24,5 @@ packages = ["src/culprit"]
 "content/manor" = "culprit/content/manor"
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "benchmarks"]
 addopts = ["-n", "4", "--dist", "load", "--maxschedchunk", "1"]

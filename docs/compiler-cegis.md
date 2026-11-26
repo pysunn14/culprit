@@ -33,7 +33,7 @@ The Stage 1A schema encodes a causal **Cover-Up Loop** IR:
 - `cover_up_loops` ($\ge 2$ nested layers): each layer specifies a `threat` to the culprit, a cover-up `operator`, the resulting deceptive `layer`, newly created `meta_evidence`, and the `negative_evidence_diff` (deviation from normal expectation). Courtroom rounds peel these cover-up layers in reverse order.
 - `cards_plan` (7–9 cards across 4–6 board rooms, $\ge 3$ card kinds including `item`, requiring both `negative` and `trick`/`meta` roles), keyed by immutable `card_id`s (`c1`..`cN`) separated from display `title`s.
 - `premises_plan`: explicit non-obvious case premises mapped to their reveal source (`b1`–`b3` or `card:cK`) with natural-language `gloss` descriptions.
-- `rounds_plan`: exact debate count, distinct representative speakers, eliminated escape hypotheses, deduction pattern (`card`, `combo_shift`, `combo_joint`, `zero_perjury`, `agree_card`, `agree_zero_perjury`), `has_followup`, `dual_button_count`, and red-word plan.
+- `rounds_plan`: exact debate count, distinct representative speakers, eliminated escape hypotheses, deduction pattern (`card`, `combo_shift`, `combo_joint`, `zero_perjury`, `agree_card`), `has_followup`, `dual_button_count`, and red-word plan.
 - `chronicle_plan`: chronological `HH:MM` in-world event timeline.
 
 `check_blueprint` validates all structural, diversity, exposure-budget (`b0 = 0`, `b1..b3 <= 2`, intro total `<= 4`), and UI-symmetry (`E008`/`E009`/`W001`) constraints **before** any ASP is written.
@@ -44,8 +44,8 @@ Stage 1B lowers the frozen blueprint into executable ASP while preserving bluepr
 - `core`, `open`, `rules` (with `common: bool` and `requires`), `readings` (counterfactual constraint checks), `truth` (cautiously entailed ground atoms), `cards`, `debates`, `roles`, `exposes_by_role`, `premise_glosses`, and `chronicle`.
 - Provides `NAF_TEMPLATES` from `culprit.story.naf` and explicit board topology (`board_connections`) derived from `pack.json`.
 - Enforces strict separation between **Grammar** and **Solver**:
-  - **Grammar (JSON Schema)**: structural types, immutable `card_id` regex `^c[1-9][0-9]*$`, card references `^card:c[1-9][0-9]*$`, `after_debate` enum `[0..debate_count-1]`, disjoint `anyOf` branches linking `zero_evidence=true` to `zero_evidence_mode="perjury"`, `combo=null`, and mandatory `followup`, and `b0` exclusion from `PREMISE_SOURCE`.
-  - **Solver (Clingo + `check_compile` + `lint_story_slo`)**: global satisfiability, exact verdict matching against `judge_action`, cautious entailment of `truth`, `readings` invariance, `common=true` topology-vs.-protocol classification (`_common_rule_failures`), and `E000`–`E011`.
+  - **Grammar (JSON Schema)**: structural types, immutable `card_id` regex `^c[1-9][0-9]*$`, card references `^card:c[1-9][0-9]*$`, `after_debate` enum `[0..debate_count-1]`, disjoint `anyOf` branches linking `zero_evidence=true` to `zero_evidence_mode="perjury"`, `combo=null`, and mandatory `followup`, and `b0` exclusion from `PREMISE_SOURCE`. Stage 1B uses ASCII ASP blocks, integrity-constraint syntax for queries, and a single nullable combo object. The compiler lowers each `[[word]]` marker to the runtime line and selectable word.
+  - **Solver (Clingo + `check_compile` + `lint_story_slo`)**: global satisfiability, exact verdict matching against `judge_action`, cautious entailment of `truth`, `readings` invariance, `common=true` topology-vs.-protocol classification (`_common_rule_failures`), and `E000`–`E012`.
 
 ---
 
@@ -55,10 +55,12 @@ Rather than dumping all validator findings into an unstructured retry prompt, `p
 
 | Tier | Scope | Included Diagnostics |
 | --- | --- | --- |
-| **T1** | Schema, Syntax & Core Consistency | JSON Schema errors, Clingo AST parse errors (pinpointed by block path and line via `_asp_parse_failures`), global unsatisfiability, `E000`, `E008`, `E009`, `E010`, verdict mismatches, `readings` breakage, `truth` non-entailment, blueprint alignment. |
+| **T1** | Schema, Syntax & Core Consistency | JSON Schema errors, Clingo AST parse errors (pinpointed by block path and line via `_asp_parse_failures`), global unsatisfiability, `E000`, `E008`, `E009`, `E010`, `E012`, verdict mismatches, `readings` breakage, `truth` non-entailment, blueprint alignment. |
 | **T2** | Escape-World Contraction & Checkmate | `E005` (`NO_CONTRACTION`) and `E006` (`INCOMPLETE_CHECKMATE`). |
 | **T3** | Deduction Depth, Visibility & Balance | `E001` (`SILVER_BULLET`), `E004` (`SHALLOW_DERIVATION`), `E007` (`SIMPLE_ELIMINATION`), `E011` (`BULK_ALIBI_SWEEP`), core-atom rule ratio, zero-evidence `E003`, and (if unprunable) `E002` debate dead facts. |
 | **T4** | Surface Metadata & Prunable Cleanup | `E002` prunable dead facts, no-op `readings`, `E003` exposure placement / `premise_glosses` / `rule_scopes`, card title clue leaks, `map_pin` bounds, `chronicle` / `briefing` copy rules. |
+
+Malformed ASP and invalid selectable words leave `solver_checked=False`. Missing or duplicate words fail before the verifier runs.
 
 ### Surviving Escape-World Counterexamples (`survivor_worlds`)
 

@@ -1,0 +1,23 @@
+import Culprit.Correspondence
+
+#print axioms Culprit.stableModel_iff_of_same_statements
+#print axioms Culprit.stableModel_withFreshAtom_iff
+#print axioms Culprit.constraints_isFilteringQuery
+#print axioms Culprit.agreeCountermodel_isFilteringQuery
+#print axioms Culprit.ex_falso_immunity
+#print axioms Culprit.agree_countermodel_iff
+#print axioms Culprit.agreement_withFreshAtom_iff
+#print axioms Culprit.constraint_violation_witness_iff
+#print axioms Culprit.non_contraction_markerless_zero_evidence
+#print axioms Culprit.non_contraction_escape_worlds
+#print axioms Culprit.checkmate_cautious
+#print axioms Culprit.finite_contraction_and_dual_checkmate
+#print axioms Culprit.escape_worlds_contraction_and_dual_checkmate
+#print axioms Culprit.judgeAction_isWin
+#print axioms Culprit.reachableBoards_nonempty
+#print axioms Culprit.no_verdict_mismatch
+#print axioms Culprit.runtime_no_verdict_mismatch
+#print axioms Culprit.static_implies_zero_penalty_win
+#print axioms Culprit.exists_zero_penalty_win
+#print axioms Culprit.runtime_win_implies_static
+#print axioms Culprit.static_runtime_correspondence

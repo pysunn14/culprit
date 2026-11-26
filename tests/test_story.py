@@ -809,31 +809,35 @@ def test_story_evidence_uses_shared_entry_fields_and_serves_the_emblem(case, tmp
     data = case.model_dump()
     data.update(scenario_art="도장", cards={
         "key": {"kind": "item", "art": "study_key", "text": "열쇠", "asp": "door_opened."},
-        "hall": {"kind": "place", "subject": "hall", "text": "홀", "asp": ""},
+        "hall": {"kind": "place", "subject": "hall", "form": "photo", "art": "study_key", "text": "홀", "asp": ""},
         "guest": {"kind": "person", "subject": "n1", "text": "손님", "asp": ""},
-        "statement": {"speaker": "p2", "text": "진술", "asp": ""},
+        "statement": {"form": "testimony", "speaker": "p2", "text": "진술", "asp": ""},
     })
     data["scenes"][2]["reveals"] = list(data["cards"])
+    data["scenes"][2]["line_refs"] = [["card:hall"], ["card:statement"]]
     data["scenes"][3]["reveals"] = []
     pack = load_pack(directory)
     game = Game(StoryCase.model_validate(data), pack)
     app = StoryApp(game, pack)
     assert pack.scenario_art_path("도장") == directory / "scenarios/도장.png"
     assert pack.scenario_art_path("missing") is None
+    advance_to(game, "piles")
+    scene = act(game, "investigate", pile="scene-2")["state"]
     advance_to(game, "revealed")
     state = app.state()
     fields = [
         {"kind": "item", "name": "key", "description": "열쇠", "image": "/items/study_key"},
-        {"kind": "place", "name": "hall", "description": "홀", "subject": "hall"},
+        {"kind": "place", "name": "hall", "description": "홀", "subject": "hall", "form": "photo", "image": "/items/study_key"},
         {"kind": "person", "name": "guest", "description": "손님", "subject": "n1"},
-        {"kind": "record", "name": "statement", "description": "진술", "speaker": "p2"},
+        {"kind": "record", "name": "statement", "description": "진술", "speaker": "p2", "form": "testimony"},
     ]
     assert state["evidence"] == state["new_evidence"]
     assert [entry["id"] for entry in state["evidence"]] == state["piles"][0]["cards"]
     assert [{key: value for key, value in entry.items() if key != "id"} for entry in state["evidence"]] == fields
+    assert [scene["card_cues"][line["card"]] for line in scene["line_run"]] == [state["evidence"][1], state["evidence"][3]]
     for path, status, body in [
         (state["scenario_art"], 200, assets["scenarios/도장.png"]),
-        ("/items/study_key", 200, assets["items/study_key.png"]),
+        (state["evidence"][1]["image"], 200, assets["items/study_key.png"]),
         ("/scenarios/missing", 404, None),
         ("/scenarios/../items/study_key", 404, None),
     ]:

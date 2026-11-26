@@ -18,7 +18,6 @@ from culprit.story.judge import (
     is_consistent,
     judge_action,
     refute_holds,
-    zero_evidence_agrees,
     zero_evidence_breaks,
 )
 
@@ -99,35 +98,26 @@ def _followup(data, prompt):
     }
 
 
-def _zero_data(mode):
+def _zero_data():
     data = _case_data()
-    data["rules"]["derive"] = {"asp": (
-        ":- claim, first_piece, second_piece."
-        if mode == "refute" else "claim :- first_piece, second_piece."
-    )}
+    data["rules"]["derive"] = {"asp": ":- claim, first_piece, second_piece."}
     debate = data["debates"][0]
     debate["establishes"] = ["debate_finished."]
     debate["followup"] = _followup(data, "라운드 질문")
     link = debate["links"][0]
     link["establishes"] = ["link_finished."]
     link["followup"] = _followup(data, "발언 질문")
-    proof = {
-        "zero_evidence": True,
-        "zero_evidence_mode": "perjury" if mode == "refute" else "lemma",
-        "right": [[data["player"], "결론을 기록하자."]],
-    }
-    if mode == "refute":
-        link.update(expect="break", **proof)
-    else:
-        link["agree"] = {"text": "주장에 동의", "expect": "agree", **proof}
+    link.update(
+        expect="break", zero_evidence=True, zero_evidence_mode="perjury",
+        right=[[data["player"], "결론을 기록하자."]],
+    )
     return data
 
 
 @pytest.mark.parametrize("fields", [
     {"zero_evidence": True},
-    {"zero_evidence_mode": "lemma"},
-    {"zero_evidence": "true", "zero_evidence_mode": "lemma"},
-    {"zero_evidence": True, "zero_evidence_mode": "other"},
+    {"zero_evidence_mode": "perjury"},
+    {"zero_evidence": "true", "zero_evidence_mode": "perjury"},
     {"zero_evidence": True, "zero_evidence_mode": "perjury", "combo": {"mode": "joint"}},
 ])
 def test_zero_evidence_mode_requires_a_strict_flag_and_excludes_combo(fields):
@@ -205,28 +195,53 @@ def test_joint_agreement_second_card_cannot_prove_the_claim_alone():
     assert not combo_second_hit(case, link, "첫 기록", "정답 기록", mode="agree")
 
 
-@pytest.mark.parametrize(("mode", "win"), [
-    ("refute", "zero_break"),
-    ("agree", "zero_agree"),
-])
-def test_zero_evidence_followup_queues_right_dialogue_and_facts(mode, win):
-    data = _zero_data(mode)
+def test_shift_rejects_a_second_card_that_restores_the_first_claim():
+    data = _case_data()
+    data["core"] = ""
+    data["rules"]["shift"] = {"asp": "claim :- not x. claim :- y. fallback :- x, not y, not z."}
+    data["cards"]["정답 기록"]["asp"] = "x."
+    data["cards"]["참고 기록"]["asp"] = "y."
+    data["debates"][0]["links"][0].update(
+        expect="break", combo={"mode": "shift", "claim": ":- not fallback."},
+    )
+    del data["debates"][0]["links"][1]["agree"]
     case = StoryCase.model_validate(data)
     link = case.debates[0].links[0]
-    judge_zero = zero_evidence_breaks if mode == "refute" else zero_evidence_agrees
-    assert judge_zero(case, link)
-    assert not judge_zero(case, link, (":- first_piece.",))
-    if mode == "agree":
+    assert not combo_first_hit(case, link, "정답 기록", case.cards)
+    assert not combo_second_hit(case, link, "정답 기록", "참고 기록")
+    assert {(e.code, e.location) for e in lint_story_slo(case)} == {("E000", "debates[0].주장")}
+    game = Game(case, load_pack(SAMPLE_PACK_DIR), clock=lambda: 0)
+    _to_choosing(game)
+    with pytest.raises(ActionError, match="solver disagree"):
+        _act(game, "pick", word=link.word, card=None)
+
+    data["cards"]["셋째 기록"] = {"text": "셋째 조각", "asp": "z."}
+    data["scenes"][3]["reveals"].append("셋째 기록")
+    game = Game(StoryCase.model_validate(data), load_pack(SAMPLE_PACK_DIR), clock=lambda: 0)
+    _to_choosing(game)
+    assert _act(game, "pick", word=link.word, card=None)["result"] == "break"
+    _to_choosing(game)
+    assert _act(game, "pick", word=link.word, card="정답 기록")["result"] == "combo_shift"
+    _to_choosing(game)
+    assert _act(game, "pick", word=link.word, card="참고 기록")["result"] == "wrong_card"
+    _to_choosing(game)
+    assert _act(game, "pick", word=link.word, card="셋째 기록")["result"] == "correct"
+
+
+@pytest.mark.parametrize(("link_has_followup", "prompt"), [(True, "발언 질문"), (False, "라운드 질문")])
+def test_zero_evidence_followup_queues_right_dialogue_and_facts(link_has_followup, prompt):
+    data = _zero_data()
+    if not link_has_followup:
         del data["debates"][0]["links"][0]["followup"]
-        prompt = "라운드 질문"
-        case = StoryCase.model_validate(data)
-    else:
-        prompt = "발언 질문"
+    case = StoryCase.model_validate(data)
+    link = case.debates[0].links[0]
+    assert zero_evidence_breaks(case, link)
+    assert not zero_evidence_breaks(case, link, (":- first_piece.",))
 
     game = Game(case, load_pack(SAMPLE_PACK_DIR), clock=lambda: 0)
     _to_choosing(game)
-    result = _act(game, "pick", word=link.word, card=None, mode=mode)
-    assert result["result"] == win
+    result = _act(game, "pick", word=link.word, card=None, mode="refute")
+    assert result["result"] == "zero_break"
     assert result["penalty_ms"] == 0
     state = result["state"]
     assert state["step"] == "choosing"
@@ -236,7 +251,7 @@ def test_zero_evidence_followup_queues_right_dialogue_and_facts(mode, win):
     assert state["followup"]["options"][1]["person"] in case.table.participants
     assert game.proven == []
     with pytest.raises(ActionError, match="follow-up"):
-        _act(game, "pick", word=link.word, card="정답 기록", mode=mode)
+        _act(game, "pick", word=link.word, card="정답 기록", mode="refute")
 
     wrong = _act(game, "followup", option=0)
     assert wrong["result"] == "wrong_followup"
@@ -309,7 +324,7 @@ def test_card_agreement_lint_requires_two_proof_pieces_and_a_rule():
 
 
 def _chained_zero_data():
-    data = _zero_data("agree")
+    data = _zero_data()
     participants = data["table"]["participants"]
     culprit = next(person for person, role in participants.items() if role != "citizen")
     first, second, *_ = [person for person, role in participants.items() if role == "citizen"]
@@ -319,20 +334,26 @@ def _chained_zero_data():
     data["open"] += " { alternative }."
     data["rules"]["reject_alternative"] = {"asp": f":- alternative, link_finished, not culprit({first})."}
     data["rules"]["confirm_card_claim"] = {"asp": "card_claim :- first_piece, proof_b."}
-    data["scenes"][1]["exposes"].append("link_finished")
-    data["debates"][0]["establishes"] = [f":- culprit({first})."]
-    data["debates"][0]["links"].append(_link(
+    data["rules"]["first_disclosure"] = {"asp": (
+        f"link_finished :- proof_b. link_finished :- first_piece, lied({first})."
+        f" :- culprit({first}), proof_b. :- culprit({first}), second_piece, lied({first})."
+        f" :- culprit({second}), lied({second})."
+    )}
+    debate = data["debates"][0]
+    debate["establishes"] = [f":- culprit({first})."]
+    debate["links"][0].update(speaker=first, establishes=[f"lied({first}). link_finished."])
+    debate["links"].append(_link(
         "기록 확인", "card_claim", establishes=["link_finished."],
         agree={"text": "기록에 동의", "expect": "agree"},
     ))
     data["debates"].append({
         "agenda": "별도 증언 확인",
-        "speaker": data["player"],
+        "speaker": second,
         "links": [
             _link(
                 "별도 증언", "alternative", "break",
                 zero_evidence=True, zero_evidence_mode="perjury",
-                establishes=[f":- culprit({second})."],
+                establishes=[f"lied({second}). :- culprit({second})."],
                 agree={"text": "증언에 동의"},
             ),
             _link("다른 주장", "decoy", agree={"text": "다른 주장에 동의"}),
@@ -347,65 +368,23 @@ def test_zero_evidence_lint_requires_two_proof_pieces_and_a_rule():
     assert lint_story_slo(StoryCase.model_validate(data)) == []
 
     one_piece = copy.deepcopy(data)
-    one_piece["rules"]["derive"]["asp"] = "claim :- first_piece."
+    one_piece["rules"]["derive"]["asp"] = ":- claim, first_piece."
     errors = lint_story_slo(StoryCase.model_validate(one_piece))
-    assert ("E004", "debates[0].주장.agree") in {(error.code, error.location) for error in errors}
+    assert ("E004", "debates[0].주장") in {(error.code, error.location) for error in errors}
 
     no_rule = copy.deepcopy(data)
     del no_rule["rules"]["derive"]
-    no_rule["open"] += " claim."
-    no_rule["scenes"][1]["exposes"].append("claim")
+    no_rule["open"] += " -claim."
+    no_rule["scenes"][1]["exposes"].append("-claim")
     errors = lint_story_slo(StoryCase.model_validate(no_rule))
-    assert ("E004", "debates[0].주장.agree") in {(error.code, error.location) for error in errors}
+    assert ("E004", "debates[0].주장") in {(error.code, error.location) for error in errors}
 
 
-def test_noncontracting_lemma_with_contracting_card_link_passes():
-    data = _chained_zero_data()
-    assert lint_story_slo(StoryCase.model_validate(data)) == []
-
-    data["debates"][0]["links"][0]["agree"]["zero_evidence_mode"] = "perjury"
-    errors = lint_story_slo(StoryCase.model_validate(data))
-    assert {error.location for error in errors if error.code == "E005"} == {"debates[0].주장.agree"}
-
-
-@pytest.mark.parametrize("provable", [True, False])
-def test_lemma_cannot_be_the_rounds_only_winning_link(provable):
-    data = _chained_zero_data()
-    data["debates"][0]["links"].pop()
-    if not provable:
-        del data["rules"]["derive"]
-    errors = lint_story_slo(StoryCase.model_validate(data))
-    assert any(
-        error.code == "E005" and error.location == "debates[0].주장.agree"
-        and "단독 lemma 라운드 금지" in error.message
-        for error in errors
-    )
-
-
-def test_lemma_round_requires_escape_worlds_to_contract():
-    data = _chained_zero_data()
-    data["debates"][0]["establishes"] = []
-    errors = lint_story_slo(StoryCase.model_validate(data))
-    assert "debates[0]" in {error.location for error in errors if error.code == "E005"}
-    assert "debates[0].주장.agree" in {error.location for error in errors if error.code == "E005"}
-
-
-def test_lemma_fact_must_contribute_to_a_later_proof():
-    data = _chained_zero_data()
-    rule = data["rules"]["reject_alternative"]
-    rule["asp"] = rule["asp"].replace("link_finished", "first_piece")
-    errors = lint_story_slo(StoryCase.model_validate(data))
-    assert {(error.code, error.location) for error in errors} == {
-        ("E002", "debates[0].주장.establishes[0]"),
-        ("E002", "debates[0].기록 확인.establishes[0]"),
-    }
-
-
-def _world_elimination_data():
+def _world_elimination_data(*, suspect_count=3):
     data = _case_data()
     participants = data["table"]["participants"]
     culprit = next(person for person, role in participants.items() if role != "citizen")
-    suspects = [person for person in participants if person not in ("p1", culprit)]
+    suspects = [person for person in participants if person not in ("p1", culprit)][:suspect_count]
     candidates = "; ".join(f"culprit({person})" for person in (culprit, *suspects))
     data["core"] = f"{{ claim; final_claim; decoy; alternative }}. 1 {{ {candidates} }} 1."
     data["rules"]["confirm"] = {
@@ -415,6 +394,10 @@ def _world_elimination_data():
     data["cards"]["참고 기록"]["asp"] = "final_proof."
     data["debates"][0]["links"][0]["agree"] = {"text": "첫 주장에 동의", "expect": "agree"}
     exclusions = [f":- culprit({person})." for person in suspects]
+    data["rules"]["disclose_candidates"] = {"asp": " ".join(
+        [rule[:-1] + ", first_proof." for rule in exclusions[:2]]
+        + [rule[:-1] + ", final_proof." for rule in exclusions]
+    )}
     data["debates"][0]["establishes"] = exclusions[:2]
     data["debates"].append({
         "agenda": "최종 기록 확인",
@@ -431,6 +414,7 @@ def _world_elimination_data():
 def test_extra_fact_unused_by_proofs_and_world_elimination_is_dead():
     data, _ = _world_elimination_data()
     data["debates"][0]["establishes"].append("unused_marker.")
+    data["cards"]["정답 기록"]["asp"] += " unused_marker."
     errors = lint_story_slo(StoryCase.model_validate(data))
     assert {(error.code, error.location) for error in errors} == {("E002", "debates[0].establishes[2]")}
 
@@ -444,9 +428,20 @@ def test_proof_unused_fact_can_be_required_for_final_checkmate():
     assert {(error.code, error.location) for error in errors} == {("E006", "case")}
 
 
+def test_checkmate_fact_is_live_if_its_removal_eliminates_all_guilty_models():
+    data, _ = _world_elimination_data()
+    data["rules"]["confirm"]["asp"] += (
+        " f :- first_proof. f :- final_proof. later :- final_proof. :- later, not f."
+    )
+    data["debates"][0]["establishes"].append("f.")
+    data["debates"][1]["establishes"].append("later.")
+    assert lint_story_slo(StoryCase.model_validate(data)) == []
+
+
 def test_preexisting_checkmate_failure_does_not_make_a_fact_load_bearing():
     data, _ = _world_elimination_data()
     data["debates"][1]["establishes"] = [":- alternative."]
+    data["rules"]["confirm"]["asp"] += " :- alternative, final_proof."
     errors = lint_story_slo(StoryCase.model_validate(data))
     assert {(error.code, error.location) for error in errors} == {
         ("E002", "debates[0].establishes[0]"),
@@ -456,13 +451,14 @@ def test_preexisting_checkmate_failure_does_not_make_a_fact_load_bearing():
 
 
 def test_proof_unused_fact_can_be_required_for_its_round_to_contract():
-    data, exclusions = _world_elimination_data()
+    data, exclusions = _world_elimination_data(suspect_count=2)
     data["debates"][0]["establishes"] = [exclusions[0]]
     data["debates"][1]["establishes"] = exclusions
     assert lint_story_slo(StoryCase.model_validate(data)) == []
 
     # Keep an established fact so this only tests the loss of contraction.
     data["debates"][0]["establishes"] = ["unused_marker."]
+    data["cards"]["정답 기록"]["asp"] += " unused_marker."
     errors = lint_story_slo(StoryCase.model_validate(data))
     assert {(error.code, error.location) for error in errors} == {
         ("E002", "debates[0].establishes[0]"),
@@ -478,7 +474,7 @@ def test_proof_unused_fact_can_prevent_a_later_winning_card_sweep():
     )
     data["debates"][0]["establishes"] = [exclusions[0], "phase_started."]
     data["debates"][1]["establishes"] = exclusions
-    data["cards"]["참고 기록"]["asp"] += " " + " ".join(exclusions)
+    data["cards"]["정답 기록"]["asp"] += " phase_started."
     assert lint_story_slo(StoryCase.model_validate(data)) == []
 
     data["debates"][0]["establishes"].pop(0)
@@ -487,43 +483,49 @@ def test_proof_unused_fact_can_prevent_a_later_winning_card_sweep():
     assert "용의자 3명" in errors[0].message
 
 
-def test_final_lemma_fact_still_requires_proof_use():
-    data, exclusions = _world_elimination_data()
-    data["rules"]["derive_lemma"] = {"asp": "alternative :- first_piece, second_piece."}
-    final = data["debates"][1]
-    final["establishes"] = []
-    final["links"][0]["establishes"] = [exclusions[2]]
-    final["links"].append(_link(
-        "보조 결론", "alternative", establishes=[exclusions[2]],
-        followup=_followup(data, "보조 결론 확인"),
-        agree={"text": "보조 결론에 동의", "expect": "agree", "zero_evidence": True, "zero_evidence_mode": "lemma"},
-    ))
-    errors = lint_story_slo(StoryCase.model_validate(data))
-    assert {(error.code, error.location) for error in errors} == {("E002", "debates[1].보조 결론.establishes[0]")}
-
-
-@pytest.mark.parametrize(("index", "location"), [(0, "debates[0].주장.agree"), (1, "debates[1].별도 증언")])
+@pytest.mark.parametrize(("index", "word"), [(0, "주장"), (1, "별도 증언")])
 @pytest.mark.parametrize("shared", [False, True])
-def test_zero_evidence_cannot_assert_invisible_unentailed_facts(index, location, shared):
+def test_zero_evidence_cannot_publish_unentailed_facts_even_if_exposed(index, word, shared):
     data = _chained_zero_data()
     data["open"] += ' { observation("hall door") }.'
     debate = data["debates"][index]
     target = debate if shared else debate["links"][0]
-    target.setdefault("establishes", []).append('observation("hall door"). % 기록')
-    errors = lint_story_slo(StoryCase.model_validate(data))
-    assert {error.location for error in errors if error.code == "E003"} == {location}
+    establishes = target.setdefault("establishes", [])
+    location = f"debates[{index}]" + ("" if shared else f".{word}") + f".establishes[{len(establishes)}]"
+    establishes.append('observation("hall door"). % 기록')
+    expected = {("E003", location), ("E012", location)}
+    if index == 0:
+        expected.add(("E002", location))
+    for exposed in (False, True):
+        if exposed:
+            data["scenes"][1]["exposes"].append('observation("hall door")')
+        errors = lint_story_slo(StoryCase.model_validate(data))
+        assert {(error.code, error.location) for error in errors} == expected
 
 
-def test_zero_evidence_can_assert_visible_or_entailed_facts_and_perjury_can_record_a_lie():
+def test_zero_evidence_can_assert_entailed_facts_and_perjury_can_record_a_lie():
     data = _chained_zero_data()
     data["rules"]["subsequent_deduction"] = {"asp": "inferred :- first_piece, second_piece."}
     final_link = data["debates"][1]["links"][0]
-    final_link["establishes"].extend(["inferred.", "lied(witness)."])
+    final_link["establishes"].append("inferred.")
     assert lint_story_slo(StoryCase.model_validate(data)) == []
 
-    data["debates"][0]["links"][0]["establishes"].append("lied(witness).")
-    errors = lint_story_slo(StoryCase.model_validate(data))
-    assert {error.location for error in errors if error.code == "E003"} == {"debates[0].주장.agree"}
+
+def test_perjury_publication_can_derive_consequences_from_a_single_marker():
+    data = _chained_zero_data()
+    debate = data["debates"][1]
+    data["rules"]["marker_consequence"] = {
+        "asp": f"inferred :- lied({debate['speaker']}).",
+    }
+    link = debate["links"][0]
+    link["establishes"].append("inferred.")
+    assert lint_story_slo(StoryCase.model_validate(data)) == []
+
+    data["rules"]["marker_conflict"] = {"asp": f":- lied({debate['speaker']})."}
+    assert {(e.code, e.location) for e in lint_story_slo(StoryCase.model_validate(data))} >= {
+        ("E012", "debates[1].별도 증언.establishes[0]"),
+        ("E012", "debates[1].별도 증언.establishes[1]"),
+    }
 
 
 def test_lint_requires_followup_and_more_than_one_agreement_choice():
@@ -534,7 +536,7 @@ def test_lint_requires_followup_and_more_than_one_agreement_choice():
     del data["debates"][1]["links"][1]["agree"]
     errors = lint_story_slo(StoryCase.model_validate(data))
     assert {
-        ("E008", "debates[0].주장.agree"),
+        ("E008", "debates[0].주장"),
         ("E009", "debates[1]"),
     } == {(error.code, error.location) for error in errors}
 
@@ -564,6 +566,7 @@ def _final_combo_data(*, player_is_candidate=False):
     candidates = "; ".join(candidates)
     data["core"] += f"1 {{ {candidates}; cause(accident) }} 1. cause(murder(P)) :- culprit(P)."
     data["rules"]["confirm"] = {"asp": "claim :- first_piece, proof_a, proof_b."}
+    data["rules"]["checkmate"] = {"asp": f":- not culprit({culprit}), proof_a, proof_b."}
     data["cards"]["정답 기록"].update(asp="proof_b.", role="alibi")
     data["cards"]["참고 기록"]["role"] = "alibi"
     debate = data["debates"][0]
@@ -589,7 +592,7 @@ def test_one_winning_card_cannot_remove_three_suspects_even_in_a_combo(role):
 def test_final_combo_cannot_use_alibi_cards_only():
     data, _ = _final_combo_data()
     errors = lint_story_slo(StoryCase.model_validate(data))
-    assert {(error.code, error.location) for error in errors} == {("E011", "debates[0]")}
+    assert {(error.code, error.location) for error in errors} == {("E007", "case"), ("E011", "debates[0]")}
 
 
 def test_final_combo_can_mix_meta_and_alibi_without_counting_combined_removals():
@@ -613,23 +616,27 @@ def test_bulk_elimination_does_not_count_the_player():
 
 def test_final_perjury_win_keeps_round_from_being_alibi_only():
     data, _ = _final_combo_data()
-    data["rules"]["reject_decoy"] = {"asp": ":- decoy, first_piece, second_piece."}
     debate = data["debates"][0]
+    conclusion = debate["establishes"][0]
+    data["rules"]["reject_decoy"] = {
+        "asp": f":- decoy, first_piece, second_piece. {conclusion[:-1]}, lied(witness).",
+    }
     debate["links"].append(_link(
         "번복한 증언", "decoy", "break", zero_evidence=True, zero_evidence_mode="perjury",
         followup=_followup(data, "번복 확인"), establishes=[*debate["establishes"], "lied(witness)."],
     ))
-    assert lint_story_slo(StoryCase.model_validate(data)) == []
+    assert {(error.code, error.location) for error in lint_story_slo(StoryCase.model_validate(data))} == {
+        ("E007", "case"),
+    }
 
     del debate["links"][-1]["followup"]
     errors = lint_story_slo(StoryCase.model_validate(data))
     assert {(error.code, error.location) for error in errors} == {
-        ("E008", "debates[0].번복한 증언"), ("E011", "debates[0]"),
+        ("E007", "case"), ("E008", "debates[0].번복한 증언"), ("E011", "debates[0]"),
     }
 
 
-@pytest.mark.parametrize("zero", [False, True])
-def test_lint_finds_simultaneous_refute_and_agree_even_with_blocked_dialogue(zero):
+def test_lint_finds_simultaneous_refute_and_agree_even_with_blocked_dialogue():
     data = _case_data()
     data["rules"]["reject_and_confirm"] = {"asp": (
         ":- claim, first_piece, evidence. support :- first_piece, evidence."
@@ -638,12 +645,8 @@ def test_lint_finds_simultaneous_refute_and_agree_even_with_blocked_dialogue(zer
     link = data["debates"][0]["links"][0]
     link["expect"] = "break"
     link["agree"] = {"text": "재구성에 동의", "holds": ["support"]}
-    if zero:
-        data["open"] += " evidence."
-        data["scenes"][1]["exposes"].append("evidence")
-        link.update(zero_evidence=True, zero_evidence_mode="perjury")
-        link["agree"].update(zero_evidence=True, zero_evidence_mode="lemma")
     case = StoryCase.model_validate(data)
-    assert judge_action(case, case.debates[0].links[0], case.cards, mode="agree") in ("backed", "lack")
+    assert judge_action(case, case.debates[0].links[0], case.cards, mode="agree") == "agree"
     errors = lint_story_slo(case)
     assert ("E010", "debates[0].주장") in {(error.code, error.location) for error in errors}
+    assert ("E000", "debates[0].주장.agree") in {(error.code, error.location) for error in errors}

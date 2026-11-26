@@ -61,6 +61,13 @@ def test_builtins_report_rule_without_printing_private_text(repo, capsys, conten
 
 
 @pytest.mark.parametrize(("name", "data"), [
+    ("formal/toolchain", b"leanprover/lean4:v4.36.0"),
+    ("formal/Culprit.olean", b"compiled data"),
+    ("benchmarks/notes.txt", b"notes"),
+    ("paper/manuscript.tex", b"source"),
+    ("paper/references.bib", b"source"),
+    ("paper/culprit.pdf", b"plain text"),
+    ("docs/culprit.pdf", b"%PDF-1.7"),
     ("content/sample/audio.mp3", b"ID3"),
     ("content/manor/audio.wav", b"RIFF"),
     ("src/trace.log", b"debug"),
@@ -91,6 +98,27 @@ def test_approved_binary_locations_and_symlink_detection(repo):
     (repo / "src" / "alias.py").symlink_to("entry.py")
     findings, _ = audit_release.audit(repo, None, False)
     assert any("alias.py" in finding and "not a regular file" in finding for finding in findings)
+
+
+def test_verification_artifacts_and_local_lean_build(repo):
+    files = {
+        "formal/Culprit.lean": b"import Culprit.ASP\n",
+        "formal/lakefile.toml": b'name = "Culprit"\n',
+        "formal/lake-manifest.json": b"{}\n",
+        "formal/lean-toolchain": b"leanprover/lean4:v4.36.0\n",
+        "formal/.lake/build/Culprit.olean": b"\0",
+        "benchmarks/run.py": b"pass\n",
+        "benchmarks/results/frozen.json": b"{}\n",
+        "benchmarks/README.md": b"# Benchmarks\n",
+        "paper/README.md": b"# Paper\n",
+        "paper/culprit.pdf": b"%PDF-1.7\n\0",
+    }
+    for name, data in files.items():
+        path = repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    assert audit_release.audit(repo, None, False) == ([], 11)
+    assert audit_release.allowed_type("formal/.lake/build/Culprit.olean") is None
 
 
 def test_invalid_and_internal_denylist_fail(repo, tmp_path, capsys):

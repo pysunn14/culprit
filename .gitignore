@@ -24,3 +24,4 @@ credentials.*
 *.key
 *.log
 *.jsonl
+/formal/.lake/
