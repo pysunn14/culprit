@@ -164,7 +164,7 @@ All synthesis and rewrite commands share a stateless, tool-free structured-outpu
 culprit/
 ├── benchmarks/        # RQ1–RQ4 benchmarks and frozen JSON results
 ├── formal/             # Lean 4.36.0 mechanization and theorem axiom audit
-├── paper/              # Future home of the technical report PDF
+├── paper/              # Technical report PDF (culprit.pdf)
 ├── content/
 │   ├── sample/          # Neutral 6-room mansion pack + verified playable story.json
 │   └── manor/           # Neutral 11-room manor pack for multi-round synthesis
@@ -193,7 +193,7 @@ culprit/
 
 - The Lean 4.36.0 mechanization spans 1,362 lines of Lean source and audits the axiom dependencies of 21 theorems. [Lean source](formal/)
 - The RQ1–RQ4 benchmarks include reproduction commands and frozen JSON results. [Benchmarks](benchmarks/)
-- The technical report PDF will be published after final manuscript revisions. [Paper](paper/)
+- The technical report is available as a PDF in this repository. [Technical Report (`paper/culprit.pdf`)](paper/culprit.pdf)
 
 ## Documentation
 

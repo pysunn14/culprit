@@ -164,7 +164,7 @@ uv run culprit generate \
 culprit/
 ├── benchmarks/        # RQ1–RQ4 벤치마크와 동결된 JSON 결과
 ├── formal/             # Lean 4.36.0 형식화와 정리 공리 감사
-├── paper/              # 기술 보고서 PDF 공개 예정 위치
+├── paper/              # 기술 보고서 PDF (culprit.pdf)
 ├── content/
 │   ├── sample/          # 6개 방 중립 샘플 팩 + 검증된 플레이 가능 story.json
 │   └── manor/           # 다중 라운드 합성을 위한 11개 방 중립 저택 팩
@@ -192,7 +192,7 @@ culprit/
 
 - Lean 4.36.0 형식화는 Lean 소스 1,362줄로 구성되며 정리 21개의 공리 의존성을 검사합니다. [Lean 소스](formal/)
 - RQ1–RQ4 벤치마크 실행 방법과 동결된 JSON 결과를 제공합니다. [벤치마크](benchmarks/)
-- 기술 보고서 PDF는 최종 원고 수정 후 공개할 예정입니다. [보고서 안내](paper/)
+- 기술 보고서 PDF를 이 저장소에서 바로 확인할 수 있습니다. [기술 보고서 (`paper/culprit.pdf`)](paper/culprit.pdf)
 
 ## 상세 문서
 
