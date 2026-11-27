@@ -216,6 +216,30 @@ def test_t4_readings_contract_allows_null_or_nonempty_id_asp_records(contracts):
         ))
 
 
+@pytest.mark.parametrize("omit_common", [False, True], ids=["explicit-false", "missing"])
+def test_t4_applier_rejects_promoting_conditional_rules(contracts, omit_common):
+    _, _, case, *_ = contracts
+    if omit_common:
+        del case["rules"]["joint"]["common"]
+    patch = presentation_patch(rule_scopes=[{"id": "joint", "common": True, "requires": []}])
+
+    with pytest.raises(ValueError, match=r"^rule_scopes: 'joint'.*common=false.*common=true"):
+        synthesis.apply_t4_patch(case, patch)
+
+
+@pytest.mark.parametrize("rule_id", ["one_place", "joint"], ids=["narrow-common", "update-conditional"])
+def test_t4_applier_can_update_conditional_rule_requirements(contracts, rule_id):
+    _, _, case, *_ = contracts
+    updates = {"common": False, "requires": ["known_voice"]}
+    patch = presentation_patch(rule_scopes=[{"id": rule_id, **updates}])
+    original = copy.deepcopy(case)
+    expected = copy.deepcopy(case)
+    expected["rules"][rule_id].update(updates)
+
+    assert synthesis.apply_t4_patch(case, patch) == expected
+    assert case == original
+
+
 @pytest.mark.parametrize("patch", [False, True], ids=["compile", "t4-patch"])
 def test_chronicle_contract_limits_after_debate_to_existing_rounds(contracts, patch):
     _, _, case, compile_schema, data, _ = contracts

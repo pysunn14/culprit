@@ -266,7 +266,10 @@ def apply_t4_patch(case, patch, *, active_failures=()):
         for record_id, updates in rows.items():
             if updates.keys() != keys or record_id not in candidate[target]:
                 raise ValueError(f"{field}: {record_id!r} 편집에 기존 ID와 {sorted(keys)} 필요")
-            candidate[target][record_id].update(deepcopy(updates))
+            record = candidate[target][record_id]
+            if field == "rule_scopes" and not record.get("common", False) and updates["common"]:
+                raise ValueError(f"rule_scopes: {record_id!r} 규칙은 common=false에서 common=true로 바꿀 수 없음")
+            record.update(deepcopy(updates))
     for field, key in (("premise_glosses", "gloss"), ("exposes_by_role", "exposes")):
         for record_id, row in named_records(patch.get(field, []), field).items():
             if row.keys() != {key}:

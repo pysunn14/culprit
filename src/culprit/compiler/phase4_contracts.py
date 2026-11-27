@@ -370,6 +370,7 @@ exposes_by_role의 id는 card:c1 같은 기존 카드 참조다. roles_exposes�
 {GLOSS_INSTRUCTIONS} premise_glosses의 id에는 노출하는 ground atom을 쓴다. rule_scopes에서는 기존 규칙 ID의 common 및 requires만 바꿀 수 있다.
 {GLOSS_PAIR_INSTRUCTIONS} 수정한 위치에 새로 노출되는 원자의 id와 gloss를 함께 반환한다.
 {RULE_SCOPE_INSTRUCTIONS}
+T4 패치에서는 기존 규칙의 common이 false이거나 생략되어 있으면 common=true로 바꿀 수 없다.
 readings, chronicle, briefing은 각각 failures에 해당 필드의 오류가 있어 replacement_fields에 이름이 포함된 경우에만 새 배열을 반환한다. 목록에 없거나 수정할 필요가 없으면 해당 배열에 null을 쓴다. 수정하지 않는 항목은 새 배열에도 그대로 둔다.
 readings는 T4 읽어 넣기 실패가 있을 때만 수정한다. 각 항목에 id와 asp를 쓰고 카드를 빼면 가능성 일부를 없애면서 각 카드 판정을 보존하는 제약을 하나 이상 남긴다.
 briefing.exposes 실패는 roles_exposes로 고친다. chronicle.after_card는 c1 같은 카드 ID다. 수정할 것이 없는 다른 배열은 비워 둔다.
